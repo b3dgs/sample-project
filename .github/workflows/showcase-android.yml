@@ -10,7 +10,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - run: sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
+      - run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;36.0.0'
       - run: ./android/gradlew -p android -PengineSources -PengineDir="$PWD/.engine" assembleDebug bundleRelease
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
