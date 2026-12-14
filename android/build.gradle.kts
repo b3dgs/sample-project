@@ -1,12 +1,13 @@
 plugins {
     id("com.android.application") version "9.5.3"
+    checkstyle
 }
 
 val engine = file(providers.gradleProperty("engineDir").orElse("../../lionengine").get())
-val fromSource = providers.gradleProperty("engineSources").isPresent
 val engineVersion = "11.0.0-SNAPSHOT"
-val frontend = engine.resolve("android/platform-android/src/main/java")
-require(frontend.isDirectory) { "Set -PengineDir to a LionEngine rewrite/v11 checkout" }
+val buildtoolsVersion = "3.0.0-SNAPSHOT"
+val frontend = engine.resolve("android/platform-android/src/main")
+require(frontend.resolve("java").isDirectory) { "Set -PengineDir to a LionEngine rewrite/v11 checkout" }
 
 android {
     namespace = "com.b3dgs.sample"
@@ -24,22 +25,35 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
     sourceSets["main"].apply {
-        java.directories.addAll(listOf("../src/main/java", frontend.path))
-        res.directories.add(engine.resolve("android/platform-android/src/main/res").path)
-        if (fromSource) {
-            for (module in listOf("core", "resources", "runtime", "render-api", "platform-api", "render-opengl")) {
-                java.directories.add(engine.resolve("lionengine-$module/src/main/java").path)
-            }
-            resources.directories.add(engine.resolve("lionengine-platform-api/src/main/resources").path)
-        }
+        java.directories.addAll(listOf("../game/src/main/java", frontend.resolve("java").path))
+        res.directories.add(frontend.resolve("res").path)
     }
 }
 
+val buildtools = configurations.create("buildtools") { isTransitive = false }
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    if (!fromSource) {
-        for (module in listOf("runtime", "platform-api", "render-opengl")) {
-            implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
-        }
+    for (module in listOf("runtime", "platform-api", "render-opengl")) {
+        implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
     }
+    buildtools("com.b3dgs:b3dgs-buildtools:$buildtoolsVersion")
 }
+
+// Same rules, license header and suppressions as the Maven modules, on the Android launcher sources.
+checkstyle {
+    toolVersion = "14.1.0"
+    config = resources.text.fromArchiveEntry(buildtools, "checkstyle-checker.xml")
+    configProperties = mapOf(
+        "checkstyle.header.file" to resources.text.fromArchiveEntry(buildtools, "checkstyle-header.txt").asFile(),
+        "checkstyle.suppressions.file" to
+            resources.text.fromArchiveEntry(buildtools, "checkstyle-suppressions.xml").asFile(),
+    )
+}
+
+val checkstyleMain = tasks.register<Checkstyle>("checkstyleMain") {
+    source("src/main/java")
+    classpath = files()
+}
+
+tasks.named("preBuild") { dependsOn(checkstyleMain) }

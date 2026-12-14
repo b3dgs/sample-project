@@ -14,6 +14,16 @@ Avoid APIs from older releases. Keep the engine checkout read-only. Report a
 missing capability with a reproducer and version before proposing a workaround.
 When upgrading, update both build files and the CI revision together.
 
+## Layout and style
+
+The Maven modules are game (shared logic) and desktop (AWT launcher). The android
+Gradle build compiles the sources of game with its own launcher. Keep sources in
+src/main/java and tests in src/test/java of the module they belong to, one package
+per module with its package-info.java. Checkstyle fails every build: write a
+Javadoc block with a summary sentence, @param, @return and @throws on each class,
+method, constructor and field, as the existing sources do, and keep the license
+header unchanged.
+
 ## Workflow
 
 1. Read the relevant design requirement and inspect the working tree. Preserve

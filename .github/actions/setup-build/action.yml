@@ -1,5 +1,5 @@
 name: Prepare game build
-description: Install the JDK and read-only LionEngine sources
+description: Install the JDK and the LionEngine modules of the pinned revision
 inputs:
   java:
     description: JDK version
@@ -18,3 +18,8 @@ runs:
         ref: cac8423f95cd0d4f8cb3be0b8e101b1ff72b8323
         path: .engine
         persist-credentials: false
+    - name: Install the engine modules in the local Maven repository
+      shell: bash
+      run: >-
+        mvn -B -ntp -q -f .engine/pom.xml install -DskipTests -Dcheckstyle.skip -Dmaven.javadoc.skip
+        -Dmaven.source.skip -Djacoco.skip -pl lionengine-runtime,lionengine-render-awt,lionengine-render-opengl -am

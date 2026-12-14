@@ -5,12 +5,12 @@ import sys
 
 errors = []
 for page in Path(".").rglob("*.md"):
-    if set(page.parts) & {".engine", ".gradle", "target", "build", ".git"}:
+    if set(page.parts) & {".engine", ".gradle", "target", "build", ".git", "node_modules"}:
         continue
     for target in re.findall(r'\]\(([^)# ]+)', page.read_text()):
         if "://" not in target and not (page.parent / target).exists():
             errors.append(f"{page} links to missing {target}")
-for folder in (".", "android", "src/main", "desktop"):
+for folder in (".", "game", "desktop", "android"):
     if (Path(folder) / "CLAUDE.md").read_text().strip() != "@AGENTS.md":
         errors.append(f"Missing agent import in {folder}")
 for skill in Path(".claude/skills").glob("*/SKILL.md"):
