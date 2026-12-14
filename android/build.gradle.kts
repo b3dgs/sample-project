@@ -24,7 +24,7 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
     sourceSets["main"].apply {
-        java.directories.addAll(listOf("../game/src/main/java", frontend.path))
+        java.directories.addAll(listOf("../src/main/java", frontend.path))
         res.directories.add(engine.resolve("android/platform-android/src/main/res").path)
         if (fromSource) {
             for (module in listOf("core", "resources", "runtime", "render-api", "platform-api", "render-opengl")) {
