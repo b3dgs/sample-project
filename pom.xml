@@ -28,7 +28,6 @@
         </dependency>
     </dependencies>
     <build>
-        <sourceDirectory>game/src/main/java</sourceDirectory>
         <finalName>sample</finalName>
         <plugins>
             <plugin>

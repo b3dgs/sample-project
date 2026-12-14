@@ -61,7 +61,7 @@ to change the checkout. Omit `-PengineSources` for Maven snapshots of the Java m
    Gradle namespace, application ID, root project, manifest label and icon.
    Update the entry point, smoke tests, workflow paths and badge accordingly.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
-   [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) to update state
+   [Game.java](src/main/java/com/b3dgs/sample/Game.java) to update state
    and draw. Increase the command capacity as needed. Keep platform setup in
    [Desktop](desktop/src/main/java/com/b3dgs/sample/Desktop.java) and
    [GameActivity](android/src/main/java/com/b3dgs/sample/GameActivity.java).
