@@ -1,0 +1,34 @@
+name: Merge reviewed agent PR
+on:
+  workflow_call:
+    inputs:
+      pr:
+        type: number
+        required: true
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Approved agent pull request number
+        type: number
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+jobs:
+  merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ inputs.pr }}
+    steps:
+      - name: Require approval, current checks and a matching commit
+        run: |
+          data=$(gh pr view "$PR" --json headRefOid,headRefName,baseRefName,isCrossRepository,isDraft,reviewDecision,mergeStateStatus)
+          jq -e '(.isCrossRepository | not) and (.isDraft | not) and .baseRefName == "main" and
+            (.headRefName | test("^(codex|claude|packet)/")) and
+            .reviewDecision == "APPROVED" and .mergeStateStatus == "CLEAN"' <<< "$data"
+          gh pr checks "$PR" --json name,state | jq -e 'any(.[]; .name == "required" and .state == "SUCCESS") and any(.[]; .name == "docs" and .state == "SUCCESS")'
+          gh pr merge "$PR" --squash --match-head-commit "$(jq -r .headRefOid <<< "$data")"
