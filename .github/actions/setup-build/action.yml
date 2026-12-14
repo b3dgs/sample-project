@@ -1,0 +1,20 @@
+name: Prepare game build
+description: Install the JDK and read-only LionEngine sources
+inputs:
+  java:
+    description: JDK version
+    default: '21'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java }}
+        cache: maven
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: b3dgs/lionengine
+        ref: cac8423f95cd0d4f8cb3be0b8e101b1ff72b8323
+        path: .engine
+        persist-credentials: false

@@ -1,143 +1,126 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <parent>
-        <groupId>com.b3dgs</groupId>
-        <artifactId>b3dgs-parent</artifactId>
-        <version>2.1.0-SNAPSHOT</version>
-    </parent>
     <groupId>com.b3dgs.sample</groupId>
     <artifactId>sample</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <packaging>pom</packaging>
-    <name>Sample</name>
-    <description>Sample</description>
-    <url>https://github.com/b3dgs/sample-project</url>
-    <organization>
-        <name>Byron 3D Games Studio</name>
-        <url>www.b3dgs.com</url>
-    </organization>
-    <modules>
-        <module>assets</module>
-        <module>java/sample-game</module>
-    </modules>
-    <scm>
-        <url>https://github.com/b3dgs/sample-project</url>
-        <connection>scm:git:git@github.com:b3dgs/sample-project.git</connection>
-        <developerConnection>scm:git:git@github.com:b3dgs/sample-project.git</developerConnection>
-        <tag>HEAD</tag>
-    </scm>
     <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>21</maven.compiler.release>
         <lionengine.version>11.0.0-SNAPSHOT</lionengine.version>
-        <radial.base-package>com.b3dgs.sample</radial.base-package>
-        <checkstyle.skip>true</checkstyle.skip>
+        <engineDir>${project.basedir}/../lionengine</engineDir>
     </properties>
-    <dependencies>
-        <dependency>
-            <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-core</artifactId>
-            <version>${lionengine.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-game</artifactId>
-            <version>${lionengine.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-helper</artifactId>
-            <version>${lionengine.version}</version>
-        </dependency>
-    </dependencies>
     <repositories>
         <repository>
-            <id>central</id>
-            <name>Maven Repository</name>
-            <layout>default</layout>
-            <url>https://repo1.maven.org/maven2</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>snapshots</id>
-            <name>Snapshot Repository</name>
+            <id>central-snapshots</id>
             <url>https://central.sonatype.com/repository/maven-snapshots</url>
-            <snapshots>
-                <enabled>true</enabled>
-                <updatePolicy>always</updatePolicy>
-            </snapshots>
+            <releases><enabled>false</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
         </repository>
     </repositories>
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.13.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
     <build>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-source-plugin</artifactId>
-                    <configuration>
-                        <skipSource>true</skipSource>
-                    </configuration>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-javadoc-plugin</artifactId>
-                    <configuration>
-                        <skip>true</skip>
-                    </configuration>
-                </plugin>
-                <plugin>
-                    <groupId>org.jacoco</groupId>
-                    <artifactId>jacoco-maven-plugin</artifactId>
-                    <configuration>
-                        <includes>
-                            <include>com/b3dgs/sample/**</include>
-                        </includes>
-                    </configuration>
-                </plugin>
-            </plugins>
-        </pluginManagement>
+        <sourceDirectory>game/src/main/java</sourceDirectory>
+        <finalName>sample</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>desktop</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration><sources><source>desktop/src/main/java</source></sources></configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.14.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.b3dgs.sample.Desktop</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
     <profiles>
         <profile>
-            <id>game</id>
+            <id>snapshots</id>
+            <activation><property><name>!engineSources</name></property></activation>
+            <dependencies>
+                <dependency>
+                    <groupId>com.b3dgs.lionengine</groupId>
+                    <artifactId>lionengine-runtime</artifactId>
+                    <version>${lionengine.version}</version>
+                </dependency>
+                <dependency>
+                    <groupId>com.b3dgs.lionengine</groupId>
+                    <artifactId>lionengine-render-awt</artifactId>
+                    <version>${lionengine.version}</version>
+                </dependency>
+            </dependencies>
         </profile>
         <profile>
-            <id>all</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <modules>
-                <module>java/sample-pc</module>
-                <module>releng/aggregator</module>
-                <module>coverage</module>
-            </modules>
-            <properties>
-                <sample-pc-excludes>b3dgs-buildtools</sample-pc-excludes>
-            </properties>
-        </profile>
-        <profile>
-            <id>release</id>
-            <modules>
-                <module>java/sample-pc</module>
-                <module>releng/aggregator</module>
-            </modules>
-            <properties>
-                <sample-pc-excludes>b3dgs-buildtools</sample-pc-excludes>
-                <maven.test.skip>true</maven.test.skip>
-                <skipTests>true</skipTests>
-            </properties>
+            <id>sources</id>
+            <activation><property><name>engineSources</name></property></activation>
             <build>
+                <resources>
+                    <resource><directory>${engineDir}/lionengine-platform-api/src/main/resources</directory></resource>
+                </resources>
                 <plugins>
                     <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-jarsigner-plugin</artifactId>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-gpg-plugin</artifactId>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>engine</id>
+                                <phase>generate-sources</phase>
+                                <goals><goal>add-source</goal></goals>
+                                <configuration>
+                                    <sources>
+                                        <source>${engineDir}/lionengine-core/src/main/java</source>
+                                        <source>${engineDir}/lionengine-resources/src/main/java</source>
+                                        <source>${engineDir}/lionengine-runtime/src/main/java</source>
+                                        <source>${engineDir}/lionengine-render-api/src/main/java</source>
+                                        <source>${engineDir}/lionengine-platform-api/src/main/java</source>
+                                        <source>${engineDir}/lionengine-platform-awt/src/main/java</source>
+                                        <source>${engineDir}/lionengine-render-awt/src/main/java</source>
+                                    </sources>
+                                </configuration>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>
