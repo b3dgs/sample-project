@@ -7,12 +7,18 @@ Other tools can follow the same Markdown checklists directly.
 
 ## Engine contract
 
-Use Java 21 and LionEngine 11.0.0-SNAPSHOT. Check signatures against the pinned
-revision in .github/actions/setup-build/action.yml, especially the engine's
-lionengine-examples, docs/game-development-guide.md and docs/api-index.md.
-Avoid APIs from older releases. Keep the engine checkout read-only. Report a
-missing capability with a reproducer and version before proposing a workaround.
-When upgrading, update both build files and the CI revision together.
+Use Java 21 and LionEngine 11.0.0-SNAPSHOT, at the revision pinned in
+.github/actions/setup-build/action.yml. Everything about the engine API is in
+the [lionengine](.claude/skills/lionengine/SKILL.md) skill, the agent pack of
+that revision: rules, tasks with their module, types and example, notes by
+area, public signatures and the guide. Read it before any code that calls the
+engine. Do not clone or browse the engine repository to learn its API. Read one
+engine example file only when the pack names it and its notes fall short.
+Use only what the pack lists and avoid APIs from older releases. Never edit the
+pack or an engine checkout. Report a missing capability with a reproducer and
+version before proposing a workaround. When upgrading, update both build files
+and the CI revision, then run `python3 -I scripts/engine-pack.py` in the same
+change. The build fails while the pack and the pin disagree.
 
 ## Layout and style
 
@@ -42,6 +48,7 @@ header unchanged.
 ## Skills
 
 - [project-orchestration](.claude/skills/project-orchestration/SKILL.md) for planning.
+- [lionengine](.claude/skills/lionengine/SKILL.md) for the engine API.
 - [engine-batch](.claude/skills/engine-batch/SKILL.md) for engine integration.
 - [showcase-creation](.claude/skills/showcase-creation/SKILL.md) for a new game.
 - [graphics-improvement](.claude/skills/graphics-improvement/SKILL.md) for rendering.
