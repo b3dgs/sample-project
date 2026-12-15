@@ -28,8 +28,10 @@ apk, = Path("android/build/outputs/apk/debug").glob("*.apk")
 adb("install", "-r", str(apk))
 adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
 adb("shell", "wm", "dismiss-keyguard")
+# A new device shows a system hint over the first immersive window, which would take the focus.
+adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 for _ in range(2):
-    adb("shell", "am", "start", "-W", "-n", "com.b3dgs.sample/.GameActivity")
+    adb("shell", "am", "start", "-W", "-n", "com.b3dgs.sample/.android.GameActivity")
     check_frame()
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     time.sleep(2)

@@ -15,9 +15,9 @@ jobs:
       - uses: ./.github/actions/setup-build
       - shell: bash
         run: |
-          mvn -B -ntp -DengineSources -DengineDir=.engine verify
+          mvn -B -ntp verify
           mkdir input
-          cp target/sample.jar input/
+          cp desktop/target/sample.jar input/
           jpackage --type app-image --input input --main-jar sample.jar --name Sample --dest dist
           tar -czf Sample.tar.gz -C dist .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

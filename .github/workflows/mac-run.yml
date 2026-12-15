@@ -10,9 +10,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - run: mvn -B -ntp -DengineSources -DengineDir=.engine verify
+      - run: mvn -B -ntp verify
       - run: |
-          java -jar target/sample.jar &
+          java -jar desktop/target/sample.jar &
           pid=$!
           sleep 5
           kill -0 "$pid"

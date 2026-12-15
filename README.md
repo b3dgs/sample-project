@@ -11,42 +11,56 @@ pause and resume through LionEngine.
 ## Quick start
 
 Install a JDK 21 or 25 and Maven 3.9. Run commands from this repository.
-Both builds request LionEngine 11.0.0-SNAPSHOT from Central's snapshot repository
-by default. Snapshots can expire. For a reproducible build use the same
-source revision as CI, in a sibling directory. Skip cloning if already present.
+Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository.
+Install its modules from the same source revision as CI, in a sibling
+directory. Skip cloning if already present.
 
 ```sh
 git clone --branch rewrite/v11 https://github.com/b3dgs/lionengine.git ../lionengine
 git -C ../lionengine checkout --detach cac8423f95cd0d4f8cb3be0b8e101b1ff72b8323
-mvn -DengineSources clean verify
-java -jar target/sample.jar
+mvn -q -f ../lionengine/pom.xml install -DskipTests -Dcheckstyle.skip -Dmaven.javadoc.skip \
+    -Dmaven.source.skip -Djacoco.skip -pl lionengine-runtime,lionengine-render-awt,lionengine-render-opengl -am
+mvn clean verify
+java -jar desktop/target/sample.jar
 ```
 
-With available snapshots, Desktop needs only `mvn -U clean verify` and the
-same launch command. Use a clean build when switching sources.
-For another checkout location add `-DengineDir=/absolute/path/to/lionengine`.
+Once the engine publishes its snapshots, the same build resolves them from
+Central's snapshot repository and the install step becomes optional.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| [pom.xml](pom.xml) | Maven aggregator, child of [b3dgs-parent](https://github.com/b3dgs/b3dgs-parent) |
+| [game](game) | `sample-game`: shared game logic and its headless tests |
+| [desktop](desktop) | `sample-desktop`: AWT launcher, its display test and the executable JAR |
+| [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
+
+Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
+rules and license header: in the Maven `validate` phase for `game` and `desktop`,
+and before the Gradle build for `android`. A violation fails the build.
 
 ## Android
 
 Install Android SDK Platform 37.2, Build Tools 36.0.0 and platform-tools.
 Set ANDROID_HOME or use android/local.properties. Connect an API 26+ device
-or emulator. The Android platform frontend is a source module in the engine's
-Gradle build, so the checkout above is needed even with Maven snapshots.
-Only its frontend Java and icon resources are imported. The game has no
-network or storage permissions.
+or emulator. The engine's Java modules come from the local Maven repository
+as above. Its Android platform frontend is a source module of the engine's
+Gradle build, so the checkout is needed as well. Only the frontend Java and
+icon resources are imported. The game has no network or storage permissions.
 
 ```sh
-./android/gradlew -p android -PengineSources assembleDebug lintDebug
+./android/gradlew -p android assembleDebug lintDebug
 adb install -r android/build/outputs/apk/debug/sample-debug.apk
-adb shell am start -n com.b3dgs.sample/.GameActivity
+adb shell am start -n com.b3dgs.sample/.android.GameActivity
 ```
 
 Use android/gradlew.bat on Windows. Set `-PengineDir=/absolute/path/to/lionengine`
-to change the checkout. Omit `-PengineSources` for Maven snapshots of the Java modules.
+to change the checkout.
 
 ## Verify the initial scene
 
-- Run `xvfb-run -a mvn -DengineSources -DscreenTest=true verify` on Linux.
+- Run `xvfb-run -a mvn -DscreenTest=true verify` on Linux.
   This checks window bounds, every pixel and shutdown on an isolated screen.
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
   `python3 scripts/check-android.py` after assembling. It installs the APK
@@ -57,14 +71,14 @@ to change the checkout. Omit `-PengineSources` for Maven snapshots of the Java m
 
 ## Make it your own
 
-1. Rename the Maven coordinates and JAR, Java packages and source paths,
+1. Rename the Maven coordinates, modules and JAR, Java packages and source paths,
    Gradle namespace, application ID, root project, manifest label and icon.
    Update the entry point, smoke tests, workflow paths and badge accordingly.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
-   [Game.java](src/main/java/com/b3dgs/sample/Game.java) to update state
+   [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) to update state
    and draw. Increase the command capacity as needed. Keep platform setup in
-   [Desktop](desktop/src/main/java/com/b3dgs/sample/Desktop.java) and
-   [GameActivity](android/src/main/java/com/b3dgs/sample/GameActivity.java).
+   [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
+   [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the five shared skills.
    Replace the initial black-frame assertions with the new scene contract.
    Review the [GPL license](LICENSE) before distributing a derivative.

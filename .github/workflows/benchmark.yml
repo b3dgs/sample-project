@@ -10,9 +10,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - run: mvn -B -ntp -DengineSources -DengineDir=.engine test-compile
+      - run: mvn -B -ntp test-compile
       - run: |
           for trial in 1 2 3; do
-            xvfb-run -a mvn -B -ntp -DengineSources -DengineDir=.engine -DscreenTest=true test
-            grep 'Desktop startup' target/surefire-reports/TEST-*.xml >> "$GITHUB_STEP_SUMMARY"
+            xvfb-run -a mvn -B -ntp -DscreenTest=true test
+            grep 'Desktop startup' desktop/target/surefire-reports/TEST-*.xml >> "$GITHUB_STEP_SUMMARY"
           done
