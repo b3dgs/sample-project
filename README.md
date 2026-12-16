@@ -17,7 +17,7 @@ directory. Skip cloning if already present.
 
 ```sh
 git clone https://github.com/b3dgs/lionengine.git ../lionengine
-git -C ../lionengine checkout --detach 25ecbe33eb9330f26355cc8c46c5de0bea6f9011
+git -C ../lionengine checkout --detach f5debb1d98741f051070a4d0e39550d0724dc126
 mvn -q -f ../lionengine/pom.xml install -DskipTests -Dcheckstyle.skip -Dmaven.javadoc.skip \
     -Dmaven.source.skip -Djacoco.skip -pl lionengine-runtime,lionengine-render-awt,lionengine-render-opengl -am
 mvn clean verify
