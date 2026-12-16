@@ -16,8 +16,8 @@ Install its modules from the same source revision as CI, in a sibling
 directory. Skip cloning if already present.
 
 ```sh
-git clone --branch rewrite/v11 https://github.com/b3dgs/lionengine.git ../lionengine
-git -C ../lionengine checkout --detach cac8423f95cd0d4f8cb3be0b8e101b1ff72b8323
+git clone https://github.com/b3dgs/lionengine.git ../lionengine
+git -C ../lionengine checkout --detach f5debb1d98741f051070a4d0e39550d0724dc126
 mvn -q -f ../lionengine/pom.xml install -DskipTests -Dcheckstyle.skip -Dmaven.javadoc.skip \
     -Dmaven.source.skip -Djacoco.skip -pl lionengine-runtime,lionengine-render-awt,lionengine-render-opengl -am
 mvn clean verify
@@ -35,10 +35,30 @@ Central's snapshot repository and the install step becomes optional.
 | [game](game) | `sample-game`: shared game logic and its headless tests |
 | [desktop](desktop) | `sample-desktop`: AWT launcher, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
+| [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
 
 Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
 rules and license header: in the Maven `validate` phase for `game` and `desktop`,
 and before the Gradle build for `android`. A violation fails the build.
+
+## Engine agent pack
+
+Coding agents learn the engine API from the copy of the engine's
+`docs/agent-pack` in [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md),
+not from an engine checkout. It lists the tasks with their module, types and
+example, the notes of each area and the public signatures of every module.
+The copy belongs to the revision pinned in
+[setup-build](.github/actions/setup-build/action.yml). After changing that
+revision, refresh the copy. The script downloads only the pack, or reads it
+from a checkout at the pinned revision with `--engine`.
+
+```sh
+python3 -I scripts/engine-pack.py
+python3 -I scripts/engine-pack.py --check --engine ../lionengine
+```
+
+The documentation check compares the recorded revision with the pin, and the
+build compares every file with the engine it installs.
 
 ## Android
 
@@ -80,6 +100,7 @@ to change the checkout.
    [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
    [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the five shared skills.
+   Keep the lionengine skill as copied: it is the engine's own description.
    Replace the initial black-frame assertions with the new scene contract.
    Review the [GPL license](LICENSE) before distributing a derivative.
 

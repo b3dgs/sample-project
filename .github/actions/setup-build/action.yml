@@ -15,7 +15,7 @@ runs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: b3dgs/lionengine
-        ref: cac8423f95cd0d4f8cb3be0b8e101b1ff72b8323
+        ref: f5debb1d98741f051070a4d0e39550d0724dc126
         path: .engine
         persist-credentials: false
     - name: Install the engine modules in the local Maven repository
