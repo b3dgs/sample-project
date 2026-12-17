@@ -12,14 +12,13 @@ pause and resume through LionEngine.
 
 Install a JDK 21 or 25 and Maven 3.9. Run commands from this repository.
 Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository.
-Install its modules from the same source revision as CI, in a sibling
-directory. Skip cloning if already present.
+The script installs the whole engine from the revision pinned in
+[engine.env](scripts/engine.env): it clones or updates the checkout in the
+sibling directory `../lionengine` (or the directory given as argument) and
+skips the installation when the installed engine is already the pinned one.
 
 ```sh
-git clone https://github.com/b3dgs/lionengine.git ../lionengine
-git -C ../lionengine checkout --detach f5debb1d98741f051070a4d0e39550d0724dc126
-mvn -q -f ../lionengine/pom.xml install -DskipTests -Dcheckstyle.skip -Dmaven.javadoc.skip \
-    -Dmaven.source.skip -Djacoco.skip -pl lionengine-runtime,lionengine-render-awt,lionengine-render-opengl -am
+bash scripts/install-engine.sh
 mvn clean verify
 java -jar desktop/target/sample.jar
 ```
@@ -48,8 +47,7 @@ Coding agents learn the engine API from the copy of the engine's
 not from an engine checkout. It lists the tasks with their module, types and
 example, the notes of each area and the public signatures of every module.
 The copy belongs to the revision pinned in
-[setup-build](.github/actions/setup-build/action.yml). After changing that
-revision, refresh the copy. The script downloads only the pack, or reads it
+[engine.env](scripts/engine.env). After changing that revision, refresh the copy. The script downloads only the pack, or reads it
 from a checkout at the pinned revision with `--engine`.
 
 ```sh
@@ -66,7 +64,7 @@ Install Android SDK Platform 37.2, Build Tools 36.0.0 and platform-tools.
 Set ANDROID_HOME or use android/local.properties. Connect an API 26+ device
 or emulator. The engine's Java modules come from the local Maven repository
 as above. Its Android platform frontend is a source module of the engine's
-Gradle build, so the checkout is needed as well. Only the frontend Java and
+Gradle build, so the checkout made by `scripts/install-engine.sh` is needed as well. Only the frontend Java and
 icon resources are imported. The game has no network or storage permissions.
 
 ```sh
@@ -85,9 +83,18 @@ to change the checkout.
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
   `python3 scripts/check-android.py` after assembling. It installs the APK
   and checks the focused display on launch and after returning from Home.
-- [GitHub Actions](.github/workflows/build.yml) builds on Linux, Windows and
-  macOS with JDK 21 and 25, runs Android lint and emulator checks and uploads
-  the executable JAR and debug APK. The debug APK is for testing only.
+- [GitHub Actions](.github/workflows/build.yml) runs two builds. The engine is
+  installed once per run and cached by its revision. The **short** build, for
+  every pull request, runs on Linux with JDK 21: compilation, checkstyle,
+  headless tests, data checks and the Android compilation. The **long** build
+  adds Windows and macOS, JDK 25, the screen test, Android lint and the
+  emulator check, and packages the Windows and Linux applications with their own
+  Java runtime and the Android APK and bundle (the debug APK is for testing
+  only). It runs when a path of
+  [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull
+  request has the label `full-build`, by hand, for a tag, and daily when main
+  changed since the last long build. The `required` check passes when the
+  planned build passed.
 
 ## Make it your own
 
@@ -106,14 +113,14 @@ to change the checkout.
 
 ## Optional workflows
 
-Under Actions, run the desktop or Android packaging workflow to build
-unsigned desktop app images or a debug APK and unsigned release bundle.
 The macOS capture and desktop startup benchmark are manual diagnostics.
 The benchmark measures time until AWT reports a visible window, sampled at
 100 ms intervals. The documentation site and agent decision packet workflows
 produce review artifacts without publishing a site or posting to an issue.
 
 Branch updates and merges are manual, restricted to same-repository
-`codex/`, `claude/` and `packet/` branches targeting main. The merge job checks
-approval, build status, docs and the exact head commit. It requires a repository
-that allows workflow writes and squash merges. No unattended merges are enabled.
+`codex/`, `claude/` and `packet/` branches targeting main. Starting the merge
+workflow as a repository admin is the approval. The merge job checks that
+starter's permission, the build status (`required` and `docs`) and the exact head
+commit. It requires a repository that allows workflow writes and squash merges.
+No unattended merges are enabled.
