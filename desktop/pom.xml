@@ -50,6 +50,9 @@
                                     <artifact>*:*</artifact>
                                     <excludes>
                                         <exclude>META-INF/MANIFEST.MF</exclude>
+                                        <!-- Development data of the game: asset provenance and playtest scripts. -->
+                                        <exclude>**/provenance.json</exclude>
+                                        <exclude>**/playtests/**</exclude>
                                     </excludes>
                                 </filter>
                             </filters>
