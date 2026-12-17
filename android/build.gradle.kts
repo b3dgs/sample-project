@@ -30,6 +30,10 @@ android {
         // Game data read from the class path: strings files and the other resources of the game.
         resources.directories.add("../game/src/main/resources")
     }
+    // Development data of the game stays out of the APK: asset provenance and playtest scripts.
+    packaging {
+        resources.excludes += listOf("**/provenance.json", "**/playtests/**")
+    }
 }
 
 val buildtools = configurations.create("buildtools") { isTransitive = false }

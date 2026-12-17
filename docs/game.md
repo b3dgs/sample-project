@@ -73,7 +73,7 @@ with alternatives and test evidence in docs/decisions/.
 ## TO BE DEFINED
 
 - The bitmap font, and where the player chooses the language.
-- Whether provenance files and playtest scripts stay in the packaged game.
-  They ship today, a few KiB.
+- Whether provenance files and playtest scripts stay in the desktop jar. The APK
+  excludes them (packaging block of android/build.gradle.kts).
 - The level format, and the playtest hook on a level instead of the initial
   scene.
