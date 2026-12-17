@@ -56,7 +56,8 @@ runs when a path of [long-build-paths.txt](.github/long-build-paths.txt) changes
 has the label `full-build`, by hand, for a tag, and daily when main changed. macOS runs only
 when the workflow is started by hand with the `macos` input: do it now and then, before a release. Require the checks
 `required` and `docs`. Starting [merge-agent-pr.yml](.github/workflows/merge-agent-pr.yml) as a
-repository admin is the approval of an agent pull request: its author cannot approve it.
+repository admin is the approval of an agent pull request: its author cannot approve it. The merge then starts
+the build and the docs check of main itself, since a push of the workflow token starts no workflow.
 
 ## Agents and tokens
 
