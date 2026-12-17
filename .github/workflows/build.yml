@@ -155,6 +155,7 @@ jobs:
         name: Data checks
         run: |
           python3 -I scripts/test_build_tier.py
+          python3 -I scripts/test_dispatch_check.py
           python3 -I scripts/build-tier.py --check
           python3 -I scripts/engine-pack.py --check --engine .engine
           python3 -I scripts/check-docs.py
