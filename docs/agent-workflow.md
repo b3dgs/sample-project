@@ -14,7 +14,7 @@ Raise the effort for one reason that the block states (a subtle lifecycle, a con
 
 ## One orchestrator, one branch, one pull request
 
-One session orchestrates a run: it plans the batches from [the run template](templates/orchestration-run.md), starts each as a subagent, merges their commits on one branch and opens one pull request. Subagents never push and never open pull requests. Record the run in [docs/batches](batches/README.md).
+One session orchestrates a run: it plans the batches from [the run template](templates/orchestration-run.md), starts each as a subagent, merges their commits on one branch, pushes it and opens one pull request, as the orchestrator line of the run file says. The subagents of a run never push and never open pull requests: the subagent header of the run file, at the top of each subagent prompt, says so. Record the run in [docs/batches](batches/README.md).
 
 ## Parallel batches
 

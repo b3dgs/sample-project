@@ -1,6 +1,6 @@
 ---
 name: batch-opus
-description: One batch block of an orchestration run (docs/templates/orchestration-run.md), opus with high effort. Give it the shared header and the batch block; it edits only the files the block declares.
+description: One batch block of an orchestration run (docs/templates/orchestration-run.md), opus with high effort. Give it the subagent header and the batch block; it edits only the files the block declares.
 effort: high
 model: opus
 tools: Read, Grep, Glob, Bash, Edit, Write
