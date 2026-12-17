@@ -36,9 +36,10 @@ One strings file per language (`en`, `fr`, `es`, `de`, `pt`, `it`) in
 loaded by `Strings.load` with the engine `StringTableLoader` from the class
 path on both platforms. English is the reference and the fallback. `StringsTest`
 checks identical keys, identical placeholders and that every character is in
-`Strings.FONT_CHARACTERS`. The game draws no text yet and the agent pack
-declares no default font, so this is the character set the bitmap font must
-have, in cell order: printable ASCII then the letters of these languages.
+`Strings.FONT_CHARACTERS`. The engine ships no font and no character set (the
+agent pack says so), so the character set is the game's own choice: the one the
+bitmap font must have, in cell order, printable ASCII then the letters of these
+languages. The game draws no text yet.
 The font itself is TO BE DEFINED.
 
 ## Assets
