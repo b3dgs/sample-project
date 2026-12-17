@@ -150,12 +150,15 @@ jobs:
       - uses: ./.github/actions/setup-build
         with:
           java: ${{ matrix.java }}
-      # Data checks: scripts that read the repository files only. Add the others here (asset provenance...).
+      # Data checks: scripts that read the repository files only (the editor validate of check-assets runs in EditorTest).
       - if: matrix.java == 21 && runner.os == 'Linux'
         name: Data checks
         run: |
           python3 -I scripts/test_build_tier.py
           python3 -I scripts/test_dispatch_check.py
+          python3 -I scripts/test_check_assets.py
+          python3 -I scripts/test_rename_project.py
+          python3 -I scripts/check-assets.py
           python3 -I scripts/build-tier.py --check
           python3 -I scripts/engine-pack.py --check --engine .engine
           python3 -I scripts/check-docs.py
