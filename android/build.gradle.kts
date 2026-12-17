@@ -7,7 +7,7 @@ val engine = file(providers.gradleProperty("engineDir").orElse("../../lionengine
 val engineVersion = "11.0.0-SNAPSHOT"
 val buildtoolsVersion = "3.0.0-SNAPSHOT"
 val frontend = engine.resolve("android/platform-android/src/main")
-require(frontend.resolve("java").isDirectory) { "Set -PengineDir to a LionEngine rewrite/v11 checkout" }
+require(frontend.resolve("java").isDirectory) { "Set -PengineDir to a LionEngine main checkout" }
 
 android {
     namespace = "com.b3dgs.sample"

@@ -3,7 +3,7 @@
 The pack is the folder docs/agent-pack of the engine repository: what an agent
 needs to use the engine API, without an engine checkout. Its copy is the skill
 .claude/skills/lionengine, with the revision it was taken at in ENGINE-REVISION.
-The pinned revision is the ref of .github/actions/setup-build/action.yml.
+The pinned revision is ENGINE_REF of scripts/engine.env.
 
     python3 -I scripts/engine-pack.py [--engine DIR]          replace the copy
     python3 -I scripts/engine-pack.py --check [--engine DIR]  compare, change nothing
@@ -20,7 +20,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-ACTION = ROOT / ".github/actions/setup-build/action.yml"
+PIN = ROOT / "scripts/engine.env"
 COPY = ROOT / ".claude/skills/lionengine"
 STAMP = "ENGINE-REVISION"
 SOURCE = "docs/agent-pack"
@@ -37,7 +37,7 @@ def git(folder, *arguments):
 
 def pinned():
     """Return the engine revision the build is pinned to."""
-    return re.search(r"repository: b3dgs/lionengine\s+ref: ([0-9a-f]{40})", ACTION.read_text(encoding="utf-8"))[1]
+    return re.search(r"^ENGINE_REF=([0-9a-f]{40})$", PIN.read_text(encoding="utf-8"), re.M)[1]
 
 
 def files(folder):
