@@ -27,6 +27,8 @@ android {
     sourceSets["main"].apply {
         java.directories.addAll(listOf("../game/src/main/java", frontend.resolve("java").path))
         res.directories.add(frontend.resolve("res").path)
+        // Game data read from the class path: strings files and the other resources of the game.
+        resources.directories.add("../game/src/main/resources")
     }
 }
 

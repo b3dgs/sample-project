@@ -27,14 +27,67 @@ import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * Test {@link Game}.
  */
 final class GameTest
 {
+    /** Rate of a game that updates less often than the template. */
+    private static final int SLOW_RATE = 50;
+    /** Simulated duration of a run, in seconds. */
+    private static final double RUN_SECONDS = 2.0;
+    /** Simulated duration of a frame, in nanoseconds: 100 frames per second. */
+    private static final long FRAME_NANOS = 10_000_000L;
+    /** Precision of a simulated time, in seconds. */
+    private static final double PRECISION = 1.0E-9;
+
+    /**
+     * Run the first scene in a game loop on a simulated clock.
+     * 
+     * @param rate The update rate.
+     * @return The scene after {@link #RUN_SECONDS} of simulated frames.
+     */
+    private static FirstScene run(int rate)
+    {
+        final long[] nanos =
+        {
+            0L
+        };
+        final FirstScene scene = new FirstScene(1, 1);
+        final GameLoop loop = new GameLoop(Game.loop(rate), () -> nanos[0], new Log(), scene::update, (a, d) ->
+        {
+            // Nothing drawn without a renderer.
+        });
+        loop.iterate();
+        final long end = Math.round(RUN_SECONDS * 1.0E9);
+        while (nanos[0] < end)
+        {
+            nanos[0] += FRAME_NANOS;
+            loop.iterate();
+        }
+        return scene;
+    }
+
+    /**
+     * Assert that the logic runs every whole step of the simulated time, each of the step of the rate.
+     * 
+     * @param rate The update rate.
+     */
+    private static void assertRate(int rate)
+    {
+        final LoopConfig config = Game.loop(rate);
+        final FirstScene scene = run(rate);
+
+        assertEquals(Math.round(RUN_SECONDS * 1.0E9) / config.stepNanos(), scene.getSteps());
+        assertEquals(scene.getSteps() * config.stepSeconds(), scene.getTime(), PRECISION);
+    }
+
     /**
      * Test the constructor.
      * 
@@ -63,5 +116,47 @@ final class GameTest
         assertNull(request.displayMode());
         assertNull(request.windowSize());
         assertTrue(request.filters().isEmpty());
+    }
+
+    /**
+     * Test that the loop of the game updates at {@link Game#RATE} with the engine defaults otherwise.
+     */
+    @Test
+    void testLoop()
+    {
+        final LoopConfig config = Game.loop(Game.RATE);
+
+        assertEquals(Game.RATE, config.updateRate());
+        assertEquals(LoopConfig.DEFAULT.lagCapSeconds(), config.lagCapSeconds());
+        assertEquals(LoopConfig.DEFAULT.inboxCapacity(), config.inboxCapacity());
+    }
+
+    /**
+     * Test that the logic runs at {@link Game#RATE} steps per simulated second.
+     */
+    @Test
+    void testLogicAtGameRate()
+    {
+        assertRate(Game.RATE);
+    }
+
+    /**
+     * Test that the logic follows another rate: the same simulated time in fewer, longer steps.
+     */
+    @Test
+    void testLogicAtFifty()
+    {
+        assertRate(SLOW_RATE);
+        assertEquals(Math.round(RUN_SECONDS * SLOW_RATE), run(SLOW_RATE).getSteps());
+    }
+
+    /**
+     * Test that the game resources are read from the folder of its package.
+     */
+    @Test
+    void testResources()
+    {
+        assertEquals(Game.class.getPackageName().replace('.', '/'), Game.RESOURCES);
+        assertTrue(Game.createResources().exists(Strings.key(Strings.REFERENCE)));
     }
 }

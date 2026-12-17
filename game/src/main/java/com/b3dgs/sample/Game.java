@@ -17,14 +17,18 @@
 package com.b3dgs.sample;
 
 import java.util.Collections;
+import java.util.Locale;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.resources.ClassPathProvider;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
@@ -33,8 +37,12 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  */
 public final class Game
 {
-    /** Maximum number of drawing commands in a frame. */
-    private static final int COMMAND_CAPACITY = 1;
+    /** Update rate: the fixed steps of the game state per second, the one place that sets it. */
+    public static final int RATE = 60;
+    /** Folder of the game resources in the class path: the folder of this package, the root the editor registers. */
+    public static final String RESOURCES = Game.class.getName()
+                                                     .substring(0, Game.class.getName().lastIndexOf('.'))
+                                                     .replace('.', '/');
 
     /**
      * Create the display request, covering the display without changing its current video mode.
@@ -47,6 +55,32 @@ public final class Game
     }
 
     /**
+     * Create the loop configuration of an update rate, the other values being the engine defaults.
+     * 
+     * @param rate The update steps per second, {@link #RATE} for the game.
+     * @return The loop configuration.
+     * @throws IllegalArgumentException If the rate is outside the range of {@link LoopConfig}.
+     */
+    public static LoopConfig loop(int rate)
+    {
+        return new LoopConfig(rate,
+                              LoopConfig.DEFAULT_LAG_CAP_SECONDS,
+                              LoopConfig.DEFAULT_TIME_SCALE,
+                              LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS,
+                              LoopConfig.DEFAULT_INBOX_CAPACITY);
+    }
+
+    /**
+     * Create the resources of the game, read from the class path under {@link #RESOURCES} on every platform.
+     * 
+     * @return The resources.
+     */
+    public static Resources createResources()
+    {
+        return new Resources(new ClassPathProvider(Game.class.getClassLoader(), RESOURCES));
+    }
+
+    /**
      * Start the game on the game thread of the calling platform.
      * 
      * @param platform The platform owning the window.
@@ -54,19 +88,18 @@ public final class Game
      */
     public static void start(Platform platform, RenderBackend renderer)
     {
+        final StringTable strings = Strings.load(createResources(), Locale.getDefault().getLanguage());
+        final WindowAppearance window = platform.getCapability(WindowAppearance.class);
+        if (window != null)
+        {
+            window.setTitle(strings.get(Strings.TITLE));
+        }
         platform.attach(renderer);
-        final CommandBuffer frame = new CommandBuffer(platform.getLogicalWidth(),
-                                                      platform.getLogicalHeight(),
-                                                      COMMAND_CAPACITY);
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(platform.getLogSink()), step ->
-        {
-            // Advance game state here.
-        }, (alpha, delta) ->
-        {
-            frame.clear();
-            // Add drawing commands here. Both backends clear an empty frame to opaque black.
-            renderer.present(frame);
-        });
+        final FirstScene scene = new FirstScene(platform.getLogicalWidth(), platform.getLogicalHeight());
+        final GameLoop loop = new GameLoop(loop(RATE),
+                                           new Log(platform.getLogSink()),
+                                           scene::update,
+                                           (alpha, delta) -> renderer.present(scene.render()));
         platform.start(loop, loop.getInbox());
     }
 
