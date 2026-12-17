@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import java.awt.EventQueue;
 import java.awt.Frame;
@@ -32,6 +31,8 @@ import java.awt.Rectangle;
 import java.awt.Robot;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.concurrent.TimeUnit;
@@ -40,13 +41,22 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.JsonReader;
+
 /**
  * Test {@link Desktop}.
  */
 final class DesktopTest
 {
-    /** Opaque black pixel. */
-    private static final int BLACK = 0xFF000000;
+    /** The first scene check, shared with the Android check: game/src/test/resources. */
+    private static final String FIRST_SCENE_CHECK = "/first-scene-check.json";
+    /** Mask of a color channel. */
+    private static final int CHANNEL = 0xFF;
+    /** Bits of a color channel. */
+    private static final int BITS = 8;
+    /** Number of color channels. */
+    private static final int CHANNELS = 3;
 
     /**
      * Test the constructor.
@@ -65,13 +75,13 @@ final class DesktopTest
     }
 
     /**
-     * Test that the launcher covers the screen with black until its window is closed.
+     * Test that the launcher covers the screen with its first scene until its window is closed.
      * 
      * @throws Exception If the display cannot be observed.
      */
     @Test
     @EnabledIfSystemProperty(named = "screenTest", matches = "true")
-    void testCoversScreenWithBlackUntilClosed() throws Exception
+    void testCoversScreenWithFirstSceneUntilClosed() throws Exception
     {
         final Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
                                                     .getDefaultScreenDevice()
@@ -94,7 +104,7 @@ final class DesktopTest
 
             assertTrue(game.isAlive());
             assertEquals(screen, frame.getBounds());
-            assertBlack(robot.createScreenCapture(screen));
+            assertFirstScene(robot.createScreenCapture(screen));
         }
         finally
         {
@@ -133,21 +143,53 @@ final class DesktopTest
     }
 
     /**
-     * Assert that every pixel is opaque black.
+     * Assert that an image passes the first scene check: enough pixels of its color.
      * 
      * @param image The image to check.
+     * @throws IOException If the check cannot be read.
      */
-    private static void assertBlack(BufferedImage image)
+    private static void assertFirstScene(BufferedImage image) throws IOException
     {
+        final Configuration check;
+        try (InputStream input = DesktopTest.class.getResourceAsStream(FIRST_SCENE_CHECK))
+        {
+            assertNotNull(input, FIRST_SCENE_CHECK);
+            check = new Configuration(new JsonReader().read(input.readAllBytes(), FIRST_SCENE_CHECK).asObject());
+        }
+        final int color = Integer.parseInt(check.getString("color").substring(1), 16);
+        final int tolerance = check.getInt("tolerance");
+        long matching = 0L;
         for (int y = 0; y < image.getHeight(); y++)
         {
             for (int x = 0; x < image.getWidth(); x++)
             {
-                if (image.getRGB(x, y) != BLACK)
+                if (isClose(image.getRGB(x, y), color, tolerance))
                 {
-                    fail("Non-black pixel at " + x + ", " + y);
+                    matching++;
                 }
             }
         }
+        final double coverage = matching / (double) (image.getWidth() * image.getHeight());
+        assertTrue(coverage >= check.getDouble("coverage"),
+                   () -> check.getString("name") + ": " + check.getString("description") + " Coverage " + coverage);
+    }
+
+    /**
+     * Tell whether two colors differ by at most a tolerance on each channel.
+     * 
+     * @param rgb The pixel, alpha ignored.
+     * @param color The expected color, alpha ignored.
+     * @param tolerance The largest difference of a channel.
+     * @return <code>true</code> if the pixel is close to the color.
+     */
+    private static boolean isClose(int rgb, int color, int tolerance)
+    {
+        boolean close = true;
+        for (int channel = 0; channel < CHANNELS; channel++)
+        {
+            final int shift = channel * BITS;
+            close &= Math.abs((rgb >> shift & CHANNEL) - (color >> shift & CHANNEL)) <= tolerance;
+        }
+        return close;
     }
 }

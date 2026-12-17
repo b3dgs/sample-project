@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: Approved agent pull request number
+        description: Agent pull request number; starting this workflow as a repository admin approves it
         type: number
         required: true
 permissions:
@@ -24,11 +24,17 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR: ${{ inputs.pr }}
     steps:
-      - name: Require approval, current checks and a matching commit
+      - name: Require an admin starter, current checks and a matching commit
+        env:
+          ACTOR: ${{ github.actor }}
         run: |
-          data=$(gh pr view "$PR" --json headRefOid,headRefName,baseRefName,isCrossRepository,isDraft,reviewDecision,mergeStateStatus)
+          # The manual start of this workflow (also through auto-merge-agent-prs.yml) by a repository admin is the
+          # approval of the merge: the author of an agent pull request cannot approve it with the same account.
+          permission=$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" --jq .permission)
+          test "$permission" = admin || { echo "::error::$ACTOR has the $permission permission, an admin must start the merge"; exit 1; }
+          data=$(gh pr view "$PR" --json headRefOid,headRefName,baseRefName,isCrossRepository,isDraft,mergeStateStatus)
           jq -e '(.isCrossRepository | not) and (.isDraft | not) and .baseRefName == "main" and
             (.headRefName | test("^(codex|claude|packet)/")) and
-            .reviewDecision == "APPROVED" and .mergeStateStatus == "CLEAN"' <<< "$data"
+            .mergeStateStatus == "CLEAN"' <<< "$data"
           gh pr checks "$PR" --json name,state | jq -e 'any(.[]; .name == "required" and .state == "SUCCESS") and any(.[]; .name == "docs" and .state == "SUCCESS")'
           gh pr merge "$PR" --squash --match-head-commit "$(jq -r .headRefOid <<< "$data")"

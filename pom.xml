@@ -18,6 +18,7 @@
     <modules>
         <module>game</module>
         <module>desktop</module>
+        <module>editor</module>
     </modules>
     <properties>
         <lionengine.version>11.0.0-SNAPSHOT</lionengine.version>
@@ -38,6 +39,11 @@
             <dependency>
                 <groupId>com.b3dgs.lionengine</groupId>
                 <artifactId>lionengine-render-awt</artifactId>
+                <version>${lionengine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.b3dgs.lionengine</groupId>
+                <artifactId>lionengine-editor</artifactId>
                 <version>${lionengine.version}</version>
             </dependency>
         </dependencies>

@@ -5,3 +5,6 @@ build/
 *.iml
 local.properties
 *.class
+.engine/
+__pycache__/
+.claude/worktrees/

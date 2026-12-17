@@ -8,22 +8,25 @@ Other tools can follow the same Markdown checklists directly.
 ## Engine contract
 
 Use Java 21 and LionEngine 11.0.0-SNAPSHOT, at the revision pinned in
-.github/actions/setup-build/action.yml. Everything about the engine API is in
+[scripts/engine.env](scripts/engine.env). `bash scripts/install-engine.sh` installs it. Everything about the engine API is in
 the [lionengine](.claude/skills/lionengine/SKILL.md) skill, the agent pack of
 that revision: rules, tasks with their module, types and example, notes by
 area, public signatures and the guide. Read it before any code that calls the
 engine. Do not clone or browse the engine repository to learn its API. Read one
 engine example file only when the pack names it and its notes fall short.
 Use only what the pack lists and avoid APIs from older releases. Never edit the
-pack or an engine checkout. Report a missing capability with a reproducer and
-version before proposing a workaround. When upgrading, update both build files
-and the CI revision, then run `python3 -I scripts/engine-pack.py` in the same
-change. The build fails while the pack and the pin disagree.
+pack or an engine checkout. When upgrading, change the pin in
+scripts/engine.env and both build files, then run `python3 -I scripts/engine-pack.py`
+in the same change. The build fails while the pack and the pin disagree.
+
+If the engine lacks a capability the game needs, open an issue in `b3dgs/lionengine`
+with its template "Engine change request": a reproducer, the engine revision, what the
+game needs and the workaround considered. Do not work around it before reporting it.
 
 ## Layout and style
 
-The Maven modules are game (shared logic) and desktop (AWT launcher). The android
-Gradle build compiles the sources of game with its own launcher. Keep sources in
+The Maven modules are game (shared logic), desktop (AWT launcher) and editor
+(editor launcher of the game data, never shipped). The android Gradle build compiles the sources of game with its own launcher. Keep sources in
 src/main/java and tests in src/test/java of the module they belong to, one package
 per module with its package-info.java. Checkstyle fails every build: write a
 Javadoc block with a summary sentence, @param, @return and @throws on each class,
@@ -44,6 +47,24 @@ header unchanged.
    Report commands, actual results, skipped checks and remaining risks.
 5. For a new game, replace the sample identity and design, then adapt the
    tests with the initial scene. Keep a headless test for each game rule.
+
+## Checks and merges
+
+Every pull request runs the short build of [build.yml](.github/workflows/build.yml) (Linux, JDK 21).
+The long build (Linux and Windows with every JDK, the screen test, Android lint, emulator check and packages)
+runs when a path of [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull request
+has the label `full-build`, by hand, for a tag, and daily when main changed. macOS runs only
+when the workflow is started by hand with the `macos` input: do it now and then, before a release. Require the checks
+`required` and `docs`. Starting [merge-agent-pr.yml](.github/workflows/merge-agent-pr.yml) as a
+repository admin is the approval of an agent pull request: its author cannot approve it.
+
+## Agents and tokens
+
+Route each batch to a model by its kind, as in [docs/agent-workflow.md](docs/agent-workflow.md):
+docs and checks to Haiku (`docs-checker`), tests and mechanical steps to Sonnet
+(`test-writer`, `batch-sonnet`), design, rendering and cross-module work to Opus (`batch-opus`).
+Read exact files and search before reading. Never read a whole log: send it to a file
+and grep the failing lines. Keep reports short, with commands and results.
 
 ## Skills
 

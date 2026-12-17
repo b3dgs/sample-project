@@ -6,7 +6,62 @@ The first playable frame is entirely opaque black. There is no HUD, audio,
 input binding or simulation yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, hides system bars and resumes after backgrounding.
-The game never requests a video mode switch.
+The game never requests a video mode switch. The desktop window title is the
+localized game title. The state lives in
+[FirstScene](../game/src/main/java/com/b3dgs/sample/FirstScene.java): it counts
+the update steps and the simulated seconds, and draws an empty frame.
+
+## Update rate
+
+`Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) is
+the one place that sets the fixed steps per second (60). The loop takes it
+through `Game.loop(rate)`, the engine defaults otherwise. `GameTest` runs the
+logic on a simulated clock at `Game.RATE` and at 50. The editor playtest bots
+step at 1/60 s only, so the playtest test is skipped at another rate.
+
+## First scene check
+
+[first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
+the one acceptance check of the first frame, named `black-screen`: the share of
+pixels within `tolerance` of `color` on each channel must reach `coverage`.
+The desktop screen test (`-DscreenTest=true`) and
+[check-android.py](../scripts/check-android.py) both read it. To replace it,
+give the new scene a name, a description, its dominant color and the share of
+the display it covers. A check these fields cannot express changes both readers.
+
+## Strings
+
+One strings file per language (`en`, `fr`, `es`, `de`, `pt`, `it`) in
+`game/src/main/resources/<package path>/strings/`, format `lionengine.strings`,
+loaded by `Strings.load` with the engine `StringTableLoader` from the class
+path on both platforms. English is the reference and the fallback. `StringsTest`
+checks identical keys, identical placeholders and that every character is in
+`Strings.FONT_CHARACTERS`. The game draws no text yet and the agent pack
+declares no default font, so this is the character set the bitmap font must
+have, in cell order: printable ASCII then the letters of these languages.
+The font itself is TO BE DEFINED.
+
+## Assets
+
+Every file under `game/src/main/resources` (and `desktop/src/main/resources` or
+`android/src/main/assets` once they exist) has an entry in the `provenance.json`
+of its folder: author, source, SPDX license and tools. Unlike the engine's
+folder-wide `lionengine.provenance`, entries are per file (format
+`game.provenance`), so a missing or unused entry is visible.
+[check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
+hyphenated names and size limits per type, then validates the data files with
+the editor; build it first with `mvn -q -DskipTests package`.
+
+## Editor
+
+The `editor` module is the engine editor with the extensions of this game,
+never shipped: `java -jar editor/target/sample-editor.jar` with `validate`,
+`serve`, `playtest` or `help`. The root `.mcp.json` declares the agent server
+`editor` on the game data; it needs `mvn -q -DskipTests package` first.
+The playtest hook runs the initial scene, named `first-scene` in a script, and
+reads the probes `steps` and `time`. Scripts live in `playtests/` beside the
+game data, each with its provenance; `EditorTest` validates every data file
+and runs each script.
 
 ## Starting a new game
 
@@ -14,3 +69,11 @@ Replace REQ-01 with the desired scene and its observable acceptance checks.
 Record controls, update rules, save format and asset ownership here as needed.
 Keep undecided items marked TO BE DEFINED. Document consequential choices
 with alternatives and test evidence in docs/decisions/.
+
+## TO BE DEFINED
+
+- The bitmap font, and where the player chooses the language.
+- Provenance files and playtest scripts are left out of the desktop jar (shade
+  filters of desktop/pom.xml) and of the APK (packaging block of android/build.gradle.kts).
+- The level format, and the playtest hook on a level instead of the initial
+  scene.

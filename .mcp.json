@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "editor": {
+      "type": "stdio",
+      "command": "java",
+      "args": ["-jar", "editor/target/sample-editor.jar", "serve", "game/src/main/resources"]
+    }
+  }
+}

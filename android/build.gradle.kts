@@ -7,7 +7,7 @@ val engine = file(providers.gradleProperty("engineDir").orElse("../../lionengine
 val engineVersion = "11.0.0-SNAPSHOT"
 val buildtoolsVersion = "3.0.0-SNAPSHOT"
 val frontend = engine.resolve("android/platform-android/src/main")
-require(frontend.resolve("java").isDirectory) { "Set -PengineDir to a LionEngine rewrite/v11 checkout" }
+require(frontend.resolve("java").isDirectory) { "Set -PengineDir to a LionEngine main checkout" }
 
 android {
     namespace = "com.b3dgs.sample"
@@ -27,6 +27,12 @@ android {
     sourceSets["main"].apply {
         java.directories.addAll(listOf("../game/src/main/java", frontend.resolve("java").path))
         res.directories.add(frontend.resolve("res").path)
+        // Game data read from the class path: strings files and the other resources of the game.
+        resources.directories.add("../game/src/main/resources")
+    }
+    // Development data of the game stays out of the APK: asset provenance and playtest scripts.
+    packaging {
+        resources.excludes += listOf("**/provenance.json", "**/playtests/**")
     }
 }
 
