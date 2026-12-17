@@ -24,6 +24,15 @@
     </dependencies>
     <build>
         <finalName>sample</finalName>
+        <testResources>
+            <!-- The first scene check, shared with the Android check (docs/game.md). -->
+            <testResource>
+                <directory>${project.basedir}/../game/src/test/resources</directory>
+                <includes>
+                    <include>first-scene-check.json</include>
+                </includes>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
