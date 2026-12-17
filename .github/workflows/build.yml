@@ -2,9 +2,11 @@
 # - short, for every pull request: Linux, JDK 21, compilation, checkstyle, headless tests, data checks and the
 #   Android compilation without emulator;
 # - long, when a path of .github/long-build-paths.txt changes (platform and build files), with the pull request
-#   label "full-build", by hand, for a tag, and once a day when main changed since the last long build: every system
-#   and JDK with the screen test, Android lint and emulator check, and the packages (Windows and Linux applications
+#   label "full-build", by hand, for a tag, and once a day when main changed since the last long build: Linux and
+#   Windows with every JDK, the screen test, Android lint and emulator check, and the packages (Windows and Linux applications
 #   with their own Java runtime, Android APK and bundle).
+# - macOS only on demand: start the workflow by hand with the input "macos" (now and then, e.g. before a release). Its
+#   hosted runners are often unavailable, and a job never acquired would fail every long build.
 # The job "required" passes when every job of the planned tier passed and no other job ran. Require it, and "docs".
 name: build
 
@@ -18,6 +20,11 @@ on:
     types: [opened, synchronize, reopened, labeled]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Add macOS (JDK 21 and 25) to the long build
+        type: boolean
+        default: false
   schedule:
     - cron: '17 4 * * *'
 permissions:
@@ -42,6 +49,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      MACOS: ${{ github.event_name == 'workflow_dispatch' && inputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -102,10 +110,14 @@ jobs:
               ;;
           esac
           if [ "$tier" = long ]; then
-            systems='["ubuntu-latest", "windows-latest", "macos-latest"]'
+            systems='["ubuntu-latest", "windows-latest"]'
             desktop='[{"os": "ubuntu-latest", "java": 21}, {"os": "ubuntu-latest", "java": 25},
-              {"os": "windows-latest", "java": 21}, {"os": "windows-latest", "java": 25},
-              {"os": "macos-latest", "java": 21}, {"os": "macos-latest", "java": 25}]'
+              {"os": "windows-latest", "java": 21}, {"os": "windows-latest", "java": 25}]'
+            if [ "$MACOS" = true ]; then
+              systems=$(jq -c '. + ["macos-latest"]' <<< "$systems")
+              desktop=$(jq -c '. + [{"os": "macos-latest", "java": 21}, {"os": "macos-latest", "java": 25}]' <<< "$desktop")
+              reason="$reason, with macOS"
+            fi
           else
             systems='["ubuntu-latest"]'
             desktop='[{"os": "ubuntu-latest", "java": 21}]'
@@ -118,8 +130,8 @@ jobs:
           echo "Tier of this build: **$tier** ($reason)" | tee -a "$GITHUB_STEP_SUMMARY"
   engine:
     # Installs the engine once per system; every other job restores it from the cache. The jobs below run even when
-    # the engine of another system failed or found no runner (macOS capacity): they install it on a cache miss, and
-    # "required" still fails for that system.
+    # the engine of another system failed or found no runner: they install it on a cache miss, and "required" still
+    # fails for that system.
     needs: plan
     if: needs.plan.outputs.tier != 'none'
     strategy:

@@ -51,9 +51,10 @@ header unchanged.
 ## Checks and merges
 
 Every pull request runs the short build of [build.yml](.github/workflows/build.yml) (Linux, JDK 21).
-The long build (every system and JDK, the screen test, Android lint, emulator check and packages)
+The long build (Linux and Windows with every JDK, the screen test, Android lint, emulator check and packages)
 runs when a path of [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull request
-has the label `full-build`, by hand, for a tag, and daily when main changed. Require the checks
+has the label `full-build`, by hand, for a tag, and daily when main changed. macOS runs only
+when the workflow is started by hand with the `macos` input: do it now and then, before a release. Require the checks
 `required` and `docs`. Starting [merge-agent-pr.yml](.github/workflows/merge-agent-pr.yml) as a
 repository admin is the approval of an agent pull request: its author cannot approve it.
 

@@ -96,13 +96,15 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
   installed once per run and cached by its revision. The **short** build, for
   every pull request, runs on Linux with JDK 21: compilation, checkstyle,
   headless tests, data checks and the Android compilation. The **long** build
-  adds Windows and macOS, JDK 25, the screen test, Android lint and the
+  adds Windows, JDK 25, the screen test, Android lint and the
   emulator check, and packages the Windows and Linux applications with their own
   Java runtime and the Android APK and bundle (the debug APK is for testing
   only). It runs when a path of
   [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull
   request has the label `full-build`, by hand, for a tag, and daily when main
-  changed since the last long build. The `required` check passes when the
+  changed since the last long build. macOS is on demand only: run the build
+  workflow by hand with the `macos` input now and then, for example before a
+  release (its hosted runners are often unavailable). The `required` check passes when the
   planned build passed. Require the checks `required` and `docs` on main; the packaging of the
   applications and the APK is in the long build, not in separate workflows.
 
