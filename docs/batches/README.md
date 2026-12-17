@@ -10,3 +10,7 @@ Add a row when a run starts and update its state when each batch is merged. Stat
 
 | Run | Batch | Model | State | Pull request |
 |---|---|---|---|---|
+| `2026-12-17-agent-base` | S1 engine pin and builds | Sonnet, medium | merged | [#6](https://github.com/b3dgs/sample-project/pull/6) |
+| `2026-12-17-agent-base` | S2 what agents need | Sonnet, medium | merged | [#6](https://github.com/b3dgs/sample-project/pull/6) |
+| `2026-12-17-agent-base` | S3 what a game needs | Opus, high | merged | [#6](https://github.com/b3dgs/sample-project/pull/6) |
+| `2026-12-17-agent-base` | S4 proof | Haiku, low | review | [#6](https://github.com/b3dgs/sample-project/pull/6) |

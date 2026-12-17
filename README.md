@@ -21,7 +21,12 @@ skips the installation when the installed engine is already the pinned one.
 bash scripts/install-engine.sh
 mvn clean verify
 java -jar desktop/target/sample.jar
+mvn -q -DskipTests package           # builds the editor launcher as well
+java -jar editor/target/sample-editor.jar validate game/src/main/resources
+python3 -I scripts/check-assets.py   # checks the game assets
 ```
+
+[scripts/setup-session.sh](scripts/setup-session.sh) is the SessionStart hook of cloud sessions: it prepares the JDK, the proxy and the pinned engine.
 
 Once the engine publishes its snapshots, the same build resolves them from
 Central's snapshot repository and the install step becomes optional.
@@ -34,11 +39,14 @@ Central's snapshot repository and the install step becomes optional.
 | [game](game) | `sample-game`: shared game logic and its headless tests |
 | [desktop](desktop) | `sample-desktop`: AWT launcher, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
+| [editor](editor) | `sample-editor`: editor launcher of the game data (validate, serve, playtest), never shipped |
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
 
 Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
 rules and license header: in the Maven `validate` phase for `game` and `desktop`,
 and before the Gradle build for `android`. A violation fails the build.
+
+[.mcp.json](.mcp.json) starts the editor agent server (`serve`), which needs the editor jar built first.
 
 ## Engine agent pack
 
@@ -78,6 +86,7 @@ to change the checkout.
 
 ## Verify the initial scene
 
+The first scene check is [first-scene-check.json](game/src/test/resources/first-scene-check.json).
 - Run `xvfb-run -a mvn -DscreenTest=true verify` on Linux.
   This checks window bounds, every pixel and shutdown on an isolated screen.
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
@@ -94,13 +103,15 @@ to change the checkout.
   [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull
   request has the label `full-build`, by hand, for a tag, and daily when main
   changed since the last long build. The `required` check passes when the
-  planned build passed.
+  planned build passed. Require the checks `required` and `docs` on main; the packaging of the
+  applications and the APK is in the long build, not in separate workflows.
 
 ## Make it your own
 
-1. Rename the Maven coordinates, modules and JAR, Java packages and source paths,
-   Gradle namespace, application ID, root project, manifest label and icon.
-   Update the entry point, smoke tests, workflow paths and badge accordingly.
+1. Run `python3 -I scripts/rename-project.py <name> <package> "<Title>" [--repository OWNER/REPO]`
+   (for example `stellar-rush com.example.stellar "Stellar Rush"`). It renames the Maven
+   coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
+   ID and root project, manifest label, strings title, workflows and badge. Replace the icon by hand.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
    [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) to update state
    and draw. Increase the command capacity as needed. Keep platform setup in
@@ -108,7 +119,7 @@ to change the checkout.
    [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the five shared skills.
    Keep the lionengine skill as copied: it is the engine's own description.
-   Replace the initial black-frame assertions with the new scene contract.
+   Replace the first scene check game/src/test/resources/first-scene-check.json (see docs/game.md).
    Review the [GPL license](LICENSE) before distributing a derivative.
 
 ## Optional workflows

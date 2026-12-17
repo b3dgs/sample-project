@@ -48,6 +48,15 @@ header unchanged.
 5. For a new game, replace the sample identity and design, then adapt the
    tests with the initial scene. Keep a headless test for each game rule.
 
+## Checks and merges
+
+Every pull request runs the short build of [build.yml](.github/workflows/build.yml) (Linux, JDK 21).
+The long build (every system and JDK, the screen test, Android lint, emulator check and packages)
+runs when a path of [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull request
+has the label `full-build`, by hand, for a tag, and daily when main changed. Require the checks
+`required` and `docs`. Starting [merge-agent-pr.yml](.github/workflows/merge-agent-pr.yml) as a
+repository admin is the approval of an agent pull request: its author cannot approve it.
+
 ## Agents and tokens
 
 Route each batch to a model by its kind, as in [docs/agent-workflow.md](docs/agent-workflow.md):
