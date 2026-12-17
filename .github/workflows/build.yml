@@ -117,7 +117,9 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Tier of this build: **$tier** ($reason)" | tee -a "$GITHUB_STEP_SUMMARY"
   engine:
-    # Installs the engine once per system; every other job restores it from the cache.
+    # Installs the engine once per system; every other job restores it from the cache. The jobs below run even when
+    # the engine of another system failed or found no runner (macOS capacity): they install it on a cache miss, and
+    # "required" still fails for that system.
     needs: plan
     if: needs.plan.outputs.tier != 'none'
     strategy:
@@ -137,6 +139,7 @@ jobs:
   desktop:
     # Short: Linux, JDK 21, headless tests. Long: every system and JDK, with the screen test on Linux.
     needs: [plan, engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tier != 'none' }}
     strategy:
       fail-fast: false
       matrix:
@@ -172,6 +175,7 @@ jobs:
   android:
     # Short: compilation and checkstyle without emulator. Long: lint and the emulator check too.
     needs: [plan, engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tier != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -212,7 +216,7 @@ jobs:
   package-desktop:
     # Long only: the application with its own Java runtime (jpackage app image), zipped, for Linux and Windows.
     needs: [plan, engine]
-    if: needs.plan.outputs.tier == 'long'
+    if: ${{ !cancelled() && needs.plan.outputs.tier == 'long' }}
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -240,7 +244,7 @@ jobs:
   package-android:
     # Long only: the debug APK (for testing) and the unsigned release bundle.
     needs: [plan, engine]
-    if: needs.plan.outputs.tier == 'long'
+    if: ${{ !cancelled() && needs.plan.outputs.tier == 'long' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
