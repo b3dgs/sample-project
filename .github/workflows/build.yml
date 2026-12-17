@@ -8,7 +8,8 @@
 # The job "required" passes when every job of the planned tier passed and no other job ran. Require it, and "docs".
 name: build
 
-# A label other than "full-build" starts a run that skips every job (plan job) and cancels nothing (concurrency).
+# A label event plans the pull request again, like a push: the newest run on a commit is the one its checks show, so a
+# run that skipped its jobs would hide a failed one.
 on:
   push:
     branches: [main]
@@ -22,15 +23,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: >-
-    build-${{ github.ref }}-${{
-      github.event.action == 'labeled' && github.event.label.name != 'full-build' && github.run_id || 'build' }}
+  group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   plan:
     # The tier of the build, computed once: short, long, or none (the daily build when main has not changed since the
     # last long build).
-    if: github.event.action != 'labeled' || github.event.label.name == 'full-build'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -132,6 +130,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
+      # Resolves the plugins and dependencies of the game too, so that the Maven cache this job saves has them.
+      - run: mvn -B -ntp -q -DskipTests verify
+        shell: bash
   desktop:
     # Short: Linux, JDK 21, headless tests. Long: every system and JDK, with the screen test on Linux.
     needs: [plan, engine]
@@ -282,11 +283,6 @@ jobs:
               status=1
             fi
           }
-          if [ "$PLAN" = skipped ]; then
-            echo "A label other than full-build: the build of the pull request is another run."
-            check engine "$ENGINE" skipped
-            exit $status
-          fi
           check plan "$PLAN" success
           case "$TIER" in
             none) wanted='skipped skipped skipped skipped skipped' ;;
