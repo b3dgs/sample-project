@@ -8,17 +8,20 @@ Other tools can follow the same Markdown checklists directly.
 ## Engine contract
 
 Use Java 21 and LionEngine 11.0.0-SNAPSHOT, at the revision pinned in
-.github/actions/setup-build/action.yml. Everything about the engine API is in
+[scripts/engine.env](scripts/engine.env). `bash scripts/install-engine.sh` installs it. Everything about the engine API is in
 the [lionengine](.claude/skills/lionengine/SKILL.md) skill, the agent pack of
 that revision: rules, tasks with their module, types and example, notes by
 area, public signatures and the guide. Read it before any code that calls the
 engine. Do not clone or browse the engine repository to learn its API. Read one
 engine example file only when the pack names it and its notes fall short.
 Use only what the pack lists and avoid APIs from older releases. Never edit the
-pack or an engine checkout. Report a missing capability with a reproducer and
-version before proposing a workaround. When upgrading, update both build files
-and the CI revision, then run `python3 -I scripts/engine-pack.py` in the same
-change. The build fails while the pack and the pin disagree.
+pack or an engine checkout. When upgrading, change the pin in
+scripts/engine.env and both build files, then run `python3 -I scripts/engine-pack.py`
+in the same change. The build fails while the pack and the pin disagree.
+
+If the engine lacks a capability the game needs, open an issue in `b3dgs/lionengine`
+with its template "Engine change request": a reproducer, the engine revision, what the
+game needs and the workaround considered. Do not work around it before reporting it.
 
 ## Layout and style
 
@@ -44,6 +47,14 @@ header unchanged.
    Report commands, actual results, skipped checks and remaining risks.
 5. For a new game, replace the sample identity and design, then adapt the
    tests with the initial scene. Keep a headless test for each game rule.
+
+## Agents and tokens
+
+Route each batch to a model by its kind, as in [docs/agent-workflow.md](docs/agent-workflow.md):
+docs and checks to Haiku (`docs-checker`), tests and mechanical steps to Sonnet
+(`test-writer`, `batch-sonnet`), design, rendering and cross-module work to Opus (`batch-opus`).
+Read exact files and search before reading. Never read a whole log: send it to a file
+and grep the failing lines. Keep reports short, with commands and results.
 
 ## Skills
 
