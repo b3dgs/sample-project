@@ -1,6 +1,6 @@
 # Template: orchestration run
 
-The file of one run, stored in [docs/batches](../batches/README.md) and checked with `python3 -I scripts/dispatch-check.py <file>`. It holds the shared header, one block per batch ([batch template](batch.md)) and the final pass. The orchestrator puts the shared header at the top of every subagent prompt.
+The file of one run, stored in [docs/batches](../batches/README.md) and checked with `python3 -I scripts/dispatch-check.py <file>`. It holds the orchestrator line, the subagent header, one block per batch ([batch template](batch.md)) and the final pass. The orchestrator puts the subagent header at the top of every subagent prompt; the header does not apply to the orchestrating session, which follows the orchestrator line.
 
 ## Run file
 
@@ -9,7 +9,9 @@ The file of one run, stored in [docs/batches](../batches/README.md) and checked 
 Mode: <sequential | parallel (max <N>)>
 Branch: <branch>
 
-Shared header: You work unattended in your own worktree on <branch>. AGENTS.md is binding. Read only the files you need, edit only "Files you may edit", run the stated checks and the build of the changed modules (mvn -B -q verify), send long output to a file, commit in English with the trailers given, never push. Report in at most 30 lines: per item done, partial or gap, commands with results, commit hash.
+Orchestrator: when every batch passes its checks, merge their commits on <branch>, push it and open one pull request, ready for review.
+
+Subagent header: You are a subagent of this run. You work unattended in your own worktree on <branch>. AGENTS.md is binding. Read only the files you need, edit only "Files you may edit", run the stated checks and the build of the changed modules (mvn -B -q verify), send long output to a file, commit in English with the trailers given; subagents never push, the orchestrator does. Report in at most 30 lines: per item done, partial or gap, commands with results, commit hash.
 
 ## S1: <title>
 Model: Sonnet. Effort: medium (<reason>). Depends on: nothing.
