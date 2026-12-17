@@ -17,26 +17,29 @@
 package com.b3dgs.sample.editor;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
-import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.sample.Game;
 
 /**
- * The editor launcher of the game: the command line of the engine editor with the extension of the engine and this
- * one, which gives the resource root of the game ({@link Game#RESOURCES}) and its playtest hook
- * ({@link FirstScenePlaytest}). Register here what the game adds: its actions, trait factories and formats.
+ * The editor launcher of the game: the desktop editor of the engine, its window or its command line, with the
+ * extension of the engine and this one, which gives the resource root of the game ({@link Game#RESOURCES}) and its
+ * playtest hook ({@link FirstScenePlaytest}). Register here what the game adds: its actions, trait factories and
+ * formats.
  */
 public final class Editor implements EditorExtension
 {
     /**
-     * Run a command of the editor with the extension of the game, then exit with its code.
+     * Open the editor window on the data folders given, or on none, when a display is there; otherwise run a command
+     * of the editor with the extension of the game, then exit with its code.
      * 
-     * @param args The command ({@code validate}, {@code serve}, {@code playtest}, {@code help}...) and its arguments.
+     * @param args The data folders of the window, or the command ({@code validate}, {@code serve}, {@code playtest},
+     *            {@code help}...) and its arguments.
      */
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
-        EditorLauncher.run(args, new EngineExtension(), new Editor());
+        SwingLauncher.run(args, new EngineExtension(), new Editor());
     }
 
     /**

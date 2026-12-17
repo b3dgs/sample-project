@@ -17,9 +17,11 @@
 package com.b3dgs.sample.editor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -64,6 +66,59 @@ final class EditorTest
         {
             String.valueOf(code), out.toString(StandardCharsets.UTF_8)
         };
+    }
+
+    /**
+     * Run the agent server of the editor of the game on its data, as the root {@code .mcp.json} starts it.
+     *
+     * @param requests The JSON-RPC messages, one per line.
+     * @return The exit code, then the standard output (the answers), then the standard error (the log).
+     */
+    private static String[] serve(String requests)
+    {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final ByteArrayOutputStream err = new ByteArrayOutputStream();
+        final int code;
+        try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
+             PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
+        {
+            code = EditorLauncher.launch(new String[]
+            {
+                "serve", DATA.toString()
+            },
+                                         new ByteArrayInputStream(requests.getBytes(StandardCharsets.UTF_8)),
+                                         outStream,
+                                         errStream,
+                                         new EngineExtension(),
+                                         new Editor());
+        }
+        return new String[]
+        {
+            String.valueOf(code), out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8)
+        };
+    }
+
+    /**
+     * Test that the agent server answers on the data of the game: its initialization, its tools with the playtest
+     * ones of the hook, and the check of every data file.
+     */
+    @Test
+    void testServe()
+    {
+        final String[] result = serve("""
+            {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}
+            {"jsonrpc":"2.0","method":"notifications/initialized"}
+            {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+            {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"validate","arguments":{}}}
+            """);
+
+        assertEquals("0", result[0], result[2]);
+        final String[] answers = result[1].strip().split("\n");
+        assertEquals(3, answers.length, result[1]);
+        assertTrue(answers[0].contains("lionengine-editor"), answers[0]);
+        assertTrue(answers[1].contains("playtest_probes"), answers[1]);
+        assertTrue(answers[2].contains("\"id\":3"), answers[2]);
+        assertFalse(answers[2].contains("\"isError\":true"), answers[2]);
     }
 
     /**
