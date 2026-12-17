@@ -121,6 +121,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.tier != 'none'
     strategy:
+      fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.plan.outputs.systems) }}
     runs-on: ${{ matrix.os }}

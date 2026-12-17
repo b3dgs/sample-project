@@ -39,7 +39,7 @@ if [ "$ENGINE_MODULES" != all ]; then
 fi
 rm -f "$stamp"
 mvn -B -ntp -q -f "$engine/pom.xml" install -DskipTests -Dcheckstyle.skip -Dmaven.javadoc.skip \
-  -Dmaven.source.skip -Djacoco.skip "${modules[@]}"
+  -Dmaven.source.skip -Djacoco.skip ${modules[@]+"${modules[@]}"}
 mkdir -p "$(dirname "$stamp")"
 echo "$wanted" > "$stamp"
 echo "engine $ENGINE_REF installed"
