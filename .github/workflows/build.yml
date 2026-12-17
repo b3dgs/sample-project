@@ -25,6 +25,10 @@ on:
         description: Add macOS (JDK 21 and 25) to the long build
         type: boolean
         default: false
+      base:
+        description: Commit main was at before a merge, to choose the tier as for a push (set by merge-agent-pr.yml); empty for the long build
+        type: string
+        default: ''
   schedule:
     - cron: '17 4 * * *'
 permissions:
@@ -48,7 +52,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base }}
       MACOS: ${{ github.event_name == 'workflow_dispatch' && inputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -91,7 +95,15 @@ jobs:
                 reason="the daily build; last long build: ${green:-none found}"
               fi
               ;;
-            workflow_dispatch) tier=long; reason='started by hand' ;;
+            workflow_dispatch)
+              if [ -n "$BASE" ]; then
+                ranged
+                reason="$reason (started after a merge)"
+              else
+                tier=long
+                reason='started by hand'
+              fi
+              ;;
             pull_request)
               if jq -e 'index("full-build")' <<< "$LABELS" > /dev/null; then
                 tier=long
