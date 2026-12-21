@@ -129,6 +129,7 @@ final class GameTest
         assertEquals(Game.RATE, config.updateRate());
         assertEquals(LoopConfig.DEFAULT.lagCapSeconds(), config.lagCapSeconds());
         assertEquals(LoopConfig.DEFAULT.inboxCapacity(), config.inboxCapacity());
+        assertEquals(LoopConfig.DEFAULT.maxFrameRate(), config.maxFrameRate());
     }
 
     /**

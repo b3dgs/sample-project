@@ -39,7 +39,10 @@ public final class Game
 {
     /** Update rate: the fixed steps of the game state per second, the one place that sets it. */
     public static final int RATE = 60;
-    /** Folder of the game resources in the class path: the folder of this package, the root the editor registers. */
+    /**
+     * Folder of the game resources in the class path: the folder of this package, the root the editor registers. Cut
+     * from the class name, since {@code Class.getPackageName()} is missing before Android API 31.
+     */
     public static final String RESOURCES = Game.class.getName()
                                                      .substring(0, Game.class.getName().lastIndexOf('.'))
                                                      .replace('.', '/');
@@ -67,7 +70,8 @@ public final class Game
                               LoopConfig.DEFAULT_LAG_CAP_SECONDS,
                               LoopConfig.DEFAULT_TIME_SCALE,
                               LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS,
-                              LoopConfig.DEFAULT_INBOX_CAPACITY);
+                              LoopConfig.DEFAULT_INBOX_CAPACITY,
+                              LoopConfig.DEFAULT.maxFrameRate());
     }
 
     /**
