@@ -9,7 +9,7 @@ The file of one run, stored in [docs/batches](../batches/README.md) and checked 
 Mode: <sequential | parallel (max <N>)>
 Branch: <branch>
 
-Orchestrator: when every batch passes its checks, merge their commits on <branch>, push it and open one pull request, ready for review.
+Orchestrator: when every batch passes its checks, merge their commits on <branch>, run `python3 -I scripts/check-sonar.py` and fix what it reports, then push it and open one pull request, ready for review.
 
 Subagent header: You are a subagent of this run. You work unattended in your own worktree on <branch>. AGENTS.md is binding. Read only the files you need, edit only "Files you may edit", run the stated checks and the build of the changed modules (mvn -B -q verify), send long output to a file, commit in English with the trailers given; subagents never push, the orchestrator does. Report in at most 30 lines: per item done, partial or gap, commands with results, commit hash.
 
@@ -35,4 +35,6 @@ Acceptance: <result>.
 - [ ] Every batch reported; each gap is routed to a later batch.
 - [ ] The branch is not behind `main`.
 - [ ] `mvn -B verify`, `python3 -I scripts/check-docs.py` and the checks of the changed areas pass.
+- [ ] Each case across systems has one owning block ([batch template](batch.md)), each changed scene its playtest expectations of
+      effects and poses, each display change its screenshots of every scene in every display mode.
 - [ ] One pull request against `main`, with a report per batch; CI green.

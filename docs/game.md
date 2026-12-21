@@ -15,19 +15,22 @@ the update steps and the simulated seconds, and draws an empty frame.
 
 `Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) is
 the one place that sets the fixed steps per second (60). The loop takes it
-through `Game.loop(rate)`, the engine defaults otherwise. `GameTest` runs the
-logic on a simulated clock at `Game.RATE` and at 50. The editor playtest bots
-step at 1/60 s only, so the playtest test is skipped at another rate.
+through `Game.loop(rate)`, the engine defaults otherwise (no frame rate cap:
+the display paces the frames). `GameTest` runs the logic on a simulated clock
+at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
+(`getUpdateRate`), so a playtest script counts the steps of the game.
 
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
 the one acceptance check of the first frame, named `black-screen`: the share of
-pixels within `tolerance` of `color` on each channel must reach `coverage`.
+pixels within `tolerance` of `color` on each channel must be between `coverage`
+and `most` (both 1.0 for the black screen; a scene that must not stay black
+lowers `most`).
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) both read it. To replace it,
-give the new scene a name, a description, its dominant color and the share of
-the display it covers. A check these fields cannot express changes both readers.
+give the new scene a name, a description, its dominant color and the least and
+the largest share of the display it covers. A check these fields cannot express changes both readers.
 
 ## Strings
 
@@ -51,7 +54,13 @@ folder-wide `lionengine.provenance`, entries are per file (format
 `game.provenance`), so a missing or unused entry is visible.
 [check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
 hyphenated names and size limits per type, then validates the data files with
-the editor; build it first with `mvn -q -DskipTests package`.
+the editor; build it first with `mvn -q -DskipTests package`. The icons of the
+desktop application, once the game has its own, live in
+`desktop/src/main/package` under the same rules.
+Provenance files and playtest scripts are development data: they are left out
+of the desktop jar (shade filters of desktop/pom.xml) and of the APK (packaging
+block of android/build.gradle.kts), and [check-apk.py](../scripts/check-apk.py)
+refuses a package that holds one.
 
 ## Editor
 
@@ -74,7 +83,5 @@ with alternatives and test evidence in docs/decisions/.
 ## TO BE DEFINED
 
 - The bitmap font, and where the player chooses the language.
-- Provenance files and playtest scripts are left out of the desktop jar (shade
-  filters of desktop/pom.xml) and of the APK (packaging block of android/build.gradle.kts).
 - The level format, and the playtest hook on a level instead of the initial
   scene.

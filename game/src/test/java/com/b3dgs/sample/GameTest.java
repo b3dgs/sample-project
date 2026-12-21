@@ -129,6 +129,7 @@ final class GameTest
         assertEquals(Game.RATE, config.updateRate());
         assertEquals(LoopConfig.DEFAULT.lagCapSeconds(), config.lagCapSeconds());
         assertEquals(LoopConfig.DEFAULT.inboxCapacity(), config.inboxCapacity());
+        assertEquals(LoopConfig.DEFAULT.maxFrameRate(), config.maxFrameRate());
     }
 
     /**
@@ -156,7 +157,7 @@ final class GameTest
     @Test
     void testResources()
     {
-        assertEquals(Game.class.getPackageName().replace('.', '/'), Game.RESOURCES);
+        assertEquals(Game.class.getPackageName(), Game.RESOURCES.replace('/', '.'));
         assertTrue(Game.createResources().exists(Strings.key(Strings.REFERENCE)));
     }
 }

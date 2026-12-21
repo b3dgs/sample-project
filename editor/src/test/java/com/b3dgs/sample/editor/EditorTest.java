@@ -19,7 +19,6 @@ package com.b3dgs.sample.editor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -45,8 +44,6 @@ final class EditorTest
     private static final Path DATA = Path.of("..", "game", "src", "main", "resources");
     /** The playtest script of the initial scene. */
     private static final Path SCRIPT = DATA.resolve(Game.RESOURCES).resolve("playtests").resolve("first-scene.json");
-    /** The step rate of the playtest bots of the editor. */
-    private static final int PLAYTEST_RATE = 60;
 
     /**
      * Run a command of the editor of the game.
@@ -134,8 +131,8 @@ final class EditorTest
     }
 
     /**
-     * Test the playtest script of the initial scene through the hook of the game. The bots of the editor run at
-     * {@value #PLAYTEST_RATE} steps per second only.
+     * Test the playtest script of the initial scene through the hook of the game, which gives the editor the update
+     * rate of the game.
      * 
      * @param folder The folder of the report.
      * @throws IOException If the report cannot be read.
@@ -143,13 +140,14 @@ final class EditorTest
     @Test
     void testPlaytest(@TempDir Path folder) throws IOException
     {
-        assumeTrue(Game.RATE == PLAYTEST_RATE, "The editor bots step at 1/60 s, the game updates at another rate");
         final Path report = folder.resolve("report.json");
 
         final String[] result = launch("playtest", SCRIPT.toString(), "--report", report.toString(), DATA.toString());
 
         assertEquals("0", result[0], result[1]);
-        assertTrue(Files.readString(report).contains("\"result\": \"passed\""), Files.readString(report));
+        final String content = Files.readString(report);
+        assertTrue(content.contains("\"result\": \"passed\""), content);
+        assertTrue(content.contains("\"rate\": " + Game.RATE), content);
     }
 
     /**

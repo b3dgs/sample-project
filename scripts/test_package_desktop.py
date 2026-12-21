@@ -1,0 +1,67 @@
+"""Unit tests of scripts/package-desktop.py: python3 -I scripts/test_package_desktop.py"""
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+SPEC = importlib.util.spec_from_file_location("package_desktop", Path(__file__).resolve().parent / "package-desktop.py")
+PACKAGE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PACKAGE)
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def value(command, flag):
+    """Return the value that follows a flag of a command."""
+    return command[command.index(flag) + 1]
+
+
+class PackageDesktopTest(unittest.TestCase):
+    """The name, the icon and the version of the application."""
+
+    def test_version(self):
+        """The version of the project without -SNAPSHOT, three numbers at most."""
+        self.assertRegex(PACKAGE.app_version(ROOT), r"^\d+(\.\d+){0,2}$")
+
+    def test_version_refused(self):
+        """A version that is not numbers is refused."""
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "pom.xml").write_text(
+                '<project xmlns="http://maven.apache.org/POM/4.0.0"><version>1.0.0-beta</version></project>')
+            with self.assertRaises(ValueError):
+                PACKAGE.app_version(folder)
+
+    def test_command(self):
+        """The command names the application, its JAR and its version; no icon nor vendor unless given."""
+        with tempfile.TemporaryDirectory() as folder:
+            for system in PACKAGE.ICONS:
+                command = PACKAGE.jpackage_command(folder, system, "MyApp", "target/my-app.jar", "2.0.0", "input", "dist")
+                self.assertEqual("MyApp", value(command, "--name"))
+                self.assertEqual("my-app.jar", value(command, "--main-jar"))
+                self.assertEqual("2.0.0", value(command, "--app-version"))
+                self.assertNotIn("--icon", command)
+                self.assertNotIn("--vendor", command)
+
+    def test_icon_and_vendor(self):
+        """The icon of the system is used when the game has one, and the vendor when it is given."""
+        with tempfile.TemporaryDirectory() as folder:
+            icons = Path(folder) / PACKAGE.PACKAGE
+            icons.mkdir(parents=True)
+            for system, icon in PACKAGE.ICONS.items():
+                (icons / icon).write_bytes(b"icon")
+                command = PACKAGE.jpackage_command(folder, system, "MyApp", "my-app.jar", "2.0.0", "input", "dist", "Me")
+                self.assertEqual(str(icons / icon), value(command, "--icon"))
+                self.assertEqual("Me", value(command, "--vendor"))
+
+    def test_icons_of_the_project(self):
+        """The project has the icon of every packaged system, or of none."""
+        present = [(ROOT / PACKAGE.PACKAGE / icon).is_file() for icon in PACKAGE.ICONS.values()]
+        self.assertIn(present, ([False] * len(present), [True] * len(present)))
+
+    def test_other_system(self):
+        """A system that is not packaged is refused."""
+        with self.assertRaises(ValueError):
+            PACKAGE.jpackage_command(ROOT, "Darwin", "MyApp", "target/my-app.jar", "2.0.0", "input", "dist")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -28,9 +28,9 @@ import com.b3dgs.sample.FirstScene;
 import com.b3dgs.sample.Game;
 
 /**
- * The playtest hook of the game: the initial scene run by the editor, one update of {@link Game#RATE} per step of a
- * script. The initial scene has no level file: a script names it {@value #LEVEL}. Replace it with the play scene of
- * the game at a level file when the game has levels.
+ * The playtest hook of the game: the initial scene run by the editor at the update rate of the game, one update of
+ * {@link Game#RATE} per step of a script. The initial scene has no level file: a script names it {@value #LEVEL}.
+ * Replace it with the play scene of the game at a level file when the game has levels.
  */
 final class FirstScenePlaytest implements PlaytestGame
 {
@@ -51,6 +51,12 @@ final class FirstScenePlaytest implements PlaytestGame
     FirstScenePlaytest()
     {
         super();
+    }
+
+    @Override
+    public int getUpdateRate()
+    {
+        return Game.RATE;
     }
 
     @Override
@@ -101,16 +107,11 @@ final class FirstScenePlaytest implements PlaytestGame
         @Override
         public Object getValue(String probe)
         {
-            final Object value;
             if (STEPS.equals(probe))
             {
-                value = Long.valueOf(scene.getSteps());
+                return Long.valueOf(scene.getSteps());
             }
-            else
-            {
-                value = Double.valueOf(scene.getTime());
-            }
-            return value;
+            return Double.valueOf(scene.getTime());
         }
 
         @Override

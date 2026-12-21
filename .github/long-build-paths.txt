@@ -16,3 +16,9 @@ scripts/build-tier.py
 # The launchers: windows, displays and OpenGL contexts of each system.
 desktop/src/main/*
 android/src/main/*
+
+# The scripts and the check that only the long build runs: the packages, the screen test and the emulator check.
+scripts/package-desktop.py
+scripts/check-apk.py
+scripts/check-android.py
+game/src/test/resources/first-scene-check.json
