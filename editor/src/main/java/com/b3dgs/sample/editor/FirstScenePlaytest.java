@@ -107,16 +107,11 @@ final class FirstScenePlaytest implements PlaytestGame
         @Override
         public Object getValue(String probe)
         {
-            final Object value;
             if (STEPS.equals(probe))
             {
-                value = Long.valueOf(scene.getSteps());
+                return Long.valueOf(scene.getSteps());
             }
-            else
-            {
-                value = Double.valueOf(scene.getTime());
-            }
-            return value;
+            return Double.valueOf(scene.getTime());
         }
 
         @Override

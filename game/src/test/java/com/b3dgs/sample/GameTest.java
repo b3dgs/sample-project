@@ -157,7 +157,7 @@ final class GameTest
     @Test
     void testResources()
     {
-        assertEquals(Game.class.getPackageName().replace('.', '/'), Game.RESOURCES);
+        assertEquals(Game.class.getPackageName(), Game.RESOURCES.replace('/', '.'));
         assertTrue(Game.createResources().exists(Strings.key(Strings.REFERENCE)));
     }
 }
