@@ -24,7 +24,6 @@
         <dependency>
             <groupId>com.b3dgs.lionengine</groupId>
             <artifactId>lionengine-editor-swing</artifactId>
-            <version>${lionengine.version}</version>
         </dependency>
     </dependencies>
     <build>

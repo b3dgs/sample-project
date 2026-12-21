@@ -46,6 +46,11 @@
                 <artifactId>lionengine-editor</artifactId>
                 <version>${lionengine.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.b3dgs.lionengine</groupId>
+                <artifactId>lionengine-editor-swing</artifactId>
+                <version>${lionengine.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     <!-- Declared here because Maven reads the snapshot parent before the repositories the parent declares. -->
