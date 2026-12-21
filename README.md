@@ -1,6 +1,14 @@
 # LionEngine game starter
 
-[![Build](https://github.com/b3dgs/sample-project/actions/workflows/build.yml/badge.svg)](https://github.com/b3dgs/sample-project/actions/workflows/build.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/sample-project/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/sample-project/actions/workflows/build.yml?query=branch%3Amain)
+[![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fsample-project%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/sample-project/releases)
+[![Java](https://img.shields.io/badge/Java-21%2B-orange?logo=openjdk&logoColor=white)](#quick-start)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-blue)](#layout)
+[![License](https://img.shields.io/github/license/b3dgs/sample-project)](LICENSE)
+
+[![Quality gate](https://img.shields.io/sonar/quality_gate/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
+[![Coverage](https://img.shields.io/sonar/coverage/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=coverage)
+[![Tests](https://img.shields.io/sonar/tests/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=tests)
 
 One Java 21 game loop, two launchers. The initial scene is a **black screen**
 at the current display resolution. Desktop opens a borderless AWT window on
@@ -24,6 +32,7 @@ java -jar desktop/target/sample.jar
 mvn -q -DskipTests package           # builds the editor launcher as well
 java -jar editor/target/sample-editor.jar validate game/src/main/resources
 python3 -I scripts/check-assets.py   # checks the game assets
+python3 -I scripts/check-sonar.py    # SonarCloud check before the first push of a pull request (AGENTS.md)
 ```
 
 [scripts/setup-session.sh](scripts/setup-session.sh) is the SessionStart hook of cloud sessions: it prepares the JDK, the proxy and the pinned engine.
@@ -43,8 +52,8 @@ Central's snapshot repository and the install step becomes optional.
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
 
 Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
-rules and license header: in the Maven `validate` phase for `game` and `desktop`,
-and before the Gradle build for `android`. A violation fails the build.
+rules and license header: in the Maven `validate` phase for `game`, `desktop` and
+`editor`, and before the Gradle build for `android`. A violation fails the build.
 
 [.mcp.json](.mcp.json) starts the editor agent server (`serve`), which needs the editor jar built first.
 
@@ -95,11 +104,16 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 - [GitHub Actions](.github/workflows/build.yml) runs two builds. The engine is
   installed once per run and cached by its revision. The **short** build, for
   every pull request, runs on Linux with JDK 21: compilation, checkstyle,
-  headless tests, data checks and the Android compilation. The **long** build
+  headless tests, data checks and the Android compilation. Both builds send the
+  [SonarCloud analysis](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
+  from Linux with JDK 21 when the secret `SONAR_TOKEN` is available (not for
+  pull requests from forks): a failed quality gate fails the build. The **long** build
   adds Windows, JDK 25, the screen test, Android lint and the
   emulator check, and packages the Windows and Linux applications with their own
-  Java runtime and the Android APK and bundle (the debug APK is for testing
-  only). It runs when a path of
+  Java runtime ([package-desktop.py](scripts/package-desktop.py)) and the Android APK
+  and bundle (the debug APK is for testing only);
+  [check-apk.py](scripts/check-apk.py) refuses a package that holds a development
+  file of the data. It runs when a path of
   [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull
   request has the label `full-build`, by hand, for a tag, and daily when main
   changed since the last long build. macOS is on demand only: run the build
@@ -113,10 +127,16 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 1. Run `python3 -I scripts/rename-project.py <name> <package> "<Title>" [--repository OWNER/REPO]`
    (for example `stellar-rush com.example.stellar "Stellar Rush"`). It renames the Maven
    coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
-   ID and root project, manifest label, strings title, workflows and badge. Replace the icon by hand.
+   ID and root project, manifest label, strings title, workflows, badges and the SonarCloud
+   organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
+   repository). Replace the icon by hand: `desktop/src/main/package/icon.png` (Linux) and
+   `icon.ico` (Windows) for the desktop application, each with its provenance entry, and the
+   `android:icon` of the manifest for Android.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
-   [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) to update state
-   and draw. Increase the command capacity as needed. Keep platform setup in
+   [FirstScene.java](game/src/main/java/com/b3dgs/sample/FirstScene.java) to update state
+   and draw, and increase its command capacity as needed;
+   [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate and
+   the start of the loop. Keep platform setup in
    [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
    [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the five shared skills.

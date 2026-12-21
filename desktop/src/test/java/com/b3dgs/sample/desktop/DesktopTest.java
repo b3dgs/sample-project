@@ -143,7 +143,7 @@ final class DesktopTest
     }
 
     /**
-     * Assert that an image passes the first scene check: enough pixels of its color.
+     * Assert that an image passes the first scene check: enough pixels of its color, and not too many.
      * 
      * @param image The image to check.
      * @throws IOException If the check cannot be read.
@@ -170,7 +170,7 @@ final class DesktopTest
             }
         }
         final double coverage = matching / (double) (image.getWidth() * image.getHeight());
-        assertTrue(coverage >= check.getDouble("coverage"),
+        assertTrue(coverage >= check.getDouble("coverage") && coverage <= check.getDouble("most"),
                    () -> check.getString("name") + ": " + check.getString("description") + " Coverage " + coverage);
     }
 

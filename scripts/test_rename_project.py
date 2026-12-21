@@ -17,8 +17,8 @@ SPEC.loader.exec_module(RENAME)
 
 NEW = ["stellar-rush", "com.example.stellar", "Stellar Rush", "--repository", "example/stellar-rush"]
 # Identifiers of the template: its package, its repository, its artifacts and JARs, its title.
-LEFTOVERS = re.compile(r"com[./]b3dgs[./]sample|b3dgs/sample-project|\bsample[-.][a-z]|[\"'>]sample[\"'<]"
-                       r"|\bSample\b")
+LEFTOVERS = re.compile(r"com[./]b3dgs[./]sample|b3dgs(/|%2F|_)sample-project|\bsample[-.][a-z]|[\"'>]sample[\"'<]"
+                       r"|\bSample\b|organization=b3dgs\b|ORGANIZATION = \"b3dgs\"")
 # Files that keep the template words: the license, the engine pack and the rename scripts themselves.
 ALLOWED = ("LICENSE", ".claude/skills/lionengine/", ".agents/skills/lionengine/", "scripts/rename-project.py",
            "scripts/test_rename_project.py")
@@ -48,8 +48,9 @@ def run(root, *args):
 
 
 class RenameProjectTest(unittest.TestCase):
-    maxDiff = None
     """The rename of a copy of the project."""
+
+    maxDiff = None
 
     @classmethod
     def setUpClass(cls):
@@ -77,7 +78,20 @@ class RenameProjectTest(unittest.TestCase):
                       (self.root / "game/src/main/resources/com/example/stellar/strings/fr.json").read_text())
         workflow = self.root / ".github/workflows/build.yml"
         if workflow.is_file():
-            self.assertIn("--name StellarRush", workflow.read_text())
+            self.assertIn("--name StellarRush --jar desktop/target/stellar-rush.jar", workflow.read_text())
+
+    def test_repository(self):
+        """The repository is set in the URLs and badges, and with it the SonarCloud organization and project key."""
+        readme = (self.root / "README.md").read_text()
+        self.assertIn("github.com/example/stellar-rush/actions", readme)
+        self.assertIn("githubusercontent.com%2Fexample%2Fstellar-rush%2Fmain%2Fpom.xml", readme)
+        self.assertIn("sonar/quality_gate/example_stellar-rush?", readme)
+        self.assertIn('PROJECT = "example_stellar-rush"', (self.root / "scripts/check-sonar.py").read_text())
+        self.assertIn('ORGANIZATION = "example"', (self.root / "scripts/check-sonar.py").read_text())
+        workflow = self.root / ".github/workflows/build.yml"
+        if workflow.is_file():
+            self.assertIn("-Dsonar.organization=example", workflow.read_text())
+            self.assertIn("-Dsonar.projectKey=example_stellar-rush ", workflow.read_text())
 
     def test_no_template_identifier_left(self):
         """No identifier of the template remains outside the allowed files."""
