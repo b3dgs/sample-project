@@ -6,6 +6,6 @@ The launcher is `SwingLauncher` of `lionengine-editor-swing`, as the agent pack'
 "Give a game its editor launcher" shows. Build `editor/target/sample-editor.jar` with
 `mvn -q -DskipTests package`, then run `java -jar editor/target/sample-editor.jar` from the root:
 with a display and no argument (or data folders) it opens the editor window, else it runs
-`validate|serve|playtest|help` and exits with its code.
+a command (`validate`, `serve`, `playtest`, `render`, `help`...) and exits with its code.
 The root .mcp.json serves the game data to agents with `serve`: save, then show the diff.
 Keep a test that validates every data file and one per playtest script.

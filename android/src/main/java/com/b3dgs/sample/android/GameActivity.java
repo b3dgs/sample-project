@@ -22,6 +22,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
@@ -46,13 +47,14 @@ public final class GameActivity extends Activity
     {
         super.onCreate(state);
 
+        final Log log = new Log(new AndroidLogSink());
         final Rect bounds = getWindowBounds();
         final AndroidPlatform platform = new AndroidPlatform(this,
                                                              bounds.width(),
                                                              bounds.height(),
                                                              Game.display(),
-                                                             new AndroidLogSink());
-        Game.start(platform, new GlRenderBackend(platform, new Resources()));
+                                                             log.getSink());
+        Game.start(platform, new GlRenderBackend(platform, new Resources()), log);
     }
 
     /**

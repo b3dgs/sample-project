@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.editor.PlaytestContext;
 import com.b3dgs.lionengine.editor.PlaytestGame;
 import com.b3dgs.lionengine.editor.PlaytestProbe;
 import com.b3dgs.lionengine.editor.PlaytestRun;
+import com.b3dgs.lionengine.editor.PlaytestValues;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.sample.FirstScene;
@@ -105,13 +106,10 @@ final class FirstScenePlaytest implements PlaytestGame
         }
 
         @Override
-        public Object getValue(String probe)
+        public void read(PlaytestValues values)
         {
-            if (STEPS.equals(probe))
-            {
-                return Long.valueOf(scene.getSteps());
-            }
-            return Double.valueOf(scene.getTime());
+            values.number(STEPS, (double) scene.getSteps());
+            values.number(TIME, scene.getTime());
         }
 
         @Override

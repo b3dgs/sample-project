@@ -65,20 +65,20 @@ refuses a package that holds one.
 ## Editor
 
 The `editor` module is the engine editor with the extensions of this game,
-never shipped: `java -jar editor/target/sample-editor.jar` with `validate`,
-`serve`, `playtest` or `help`. The root `.mcp.json` declares the agent server
+never shipped: `java -jar editor/target/sample-editor.jar` opens its window, or
+runs a command (`validate`, `serve`, `playtest`, `render`; `help` lists them). The root `.mcp.json` declares the agent server
 `editor` on the game data; it needs `mvn -q -DskipTests package` first.
 The playtest hook runs the initial scene, named `first-scene` in a script, and
 reads the probes `steps` and `time`. Scripts live in `playtests/` beside the
 game data, each with its provenance; `EditorTest` validates every data file
-and runs each script.
+and runs the script `first-scene.json`; a new script gets its own test.
 
 ## Starting a new game
 
 Replace REQ-01 with the desired scene and its observable acceptance checks.
 Record controls, update rules, save format and asset ownership here as needed.
 Keep undecided items marked TO BE DEFINED. Document consequential choices
-with alternatives and test evidence in docs/decisions/.
+with alternatives and test evidence in docs/decisions/, a folder the first one creates.
 
 ## TO BE DEFINED
 
