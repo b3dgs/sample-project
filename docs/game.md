@@ -8,8 +8,28 @@ Desktop covers the primary display at its current mode. Android fills the
 activity window, hides system bars and resumes after backgrounding.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
-[FirstScene](../game/src/main/java/com/b3dgs/sample/FirstScene.java): it counts
+[FirstScene](../game/src/main/java/com/b3dgs/sample/scene/FirstScene.java): it counts
 the update steps and the simulated seconds, and draws an empty frame.
+
+## Packages
+
+Each module has its own package tree under `com.b3dgs.sample`, one package per
+responsibility, each with its `package-info.java`; a test is in the package of
+the class it tests. The shared logic of the `game` module:
+
+| Package | Role | May call |
+|---|---|---|
+| `com.b3dgs.sample` | `Game`, what the launchers and the editor call: update rate, display, resources, start of the loop. It holds no rule of the game | All the packages below |
+| `com.b3dgs.sample.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
+| `com.b3dgs.sample.strings` | The texts the player sees: `Strings` | The engine |
+
+Add a package for each new subject (for example `world`, `view`, `input`,
+`audio`, `save`) with its row here; no package calls the root one. The resources
+are in the folder of the root package (`Game.RESOURCES`), the strings files in
+its folder `strings/`.
+The other modules have one or two classes and one package each, `desktop`,
+`editor` and `android`: split one by the same rule when it grows, for example
+the playtest hooks of `editor` from its actions and trait factories.
 
 ## Update rate
 

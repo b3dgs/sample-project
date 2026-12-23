@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Shared game logic, free of platform types.
+ * The start of the game: its update rate, its display, its resources and its loop, free of platform types. The rest of
+ * the shared logic is in the packages below, which never call this one.
  */
 package com.b3dgs.sample;
