@@ -16,8 +16,8 @@ engine. Do not clone or browse the engine repository to learn its API. Read one
 engine example file only when the pack names it and its notes fall short.
 Use only what the pack lists and avoid APIs from older releases. Never edit the
 pack or an engine checkout. When upgrading, change the pin in
-scripts/engine.env and both build files, then run `python3 -I scripts/engine-pack.py`
-in the same change. The build fails while the pack and the pin disagree.
+scripts/engine.env, and the engine version in pom.xml and android/build.gradle.kts when it
+changes, then run `python3 -I scripts/engine-pack.py` in the same change. The build fails while the pack and the pin disagree.
 
 If the engine lacks a capability the game needs, open an issue in `b3dgs/lionengine`
 with its template "Engine change request": a reproducer, the engine revision, what the

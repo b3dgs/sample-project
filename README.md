@@ -48,7 +48,7 @@ Central's snapshot repository and the install step becomes optional.
 | [game](game) | `sample-game`: shared game logic and its headless tests |
 | [desktop](desktop) | `sample-desktop`: AWT launcher, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
-| [editor](editor) | `sample-editor`: editor launcher of the game data (validate, serve, playtest), never shipped |
+| [editor](editor) | `sample-editor`: editor launcher of the game data (window, `validate`, `serve`, `playtest`...), never shipped |
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
 
 Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
