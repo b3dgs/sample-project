@@ -18,7 +18,6 @@ package com.b3dgs.sample.editor;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.sample.Game;
 
@@ -39,7 +38,7 @@ public final class Editor implements EditorExtension
      */
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
-        SwingLauncher.run(args, new EngineExtension(), new Editor());
+        SwingLauncher.run(args, new Editor());
     }
 
     /**

@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.editor.EditorLauncher;
-import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.sample.Game;
 
 /**
@@ -57,7 +56,7 @@ final class EditorTest
         final int code;
         try (PrintStream stream = new PrintStream(out, true, StandardCharsets.UTF_8))
         {
-            code = EditorLauncher.launch(args, stream, stream, new EngineExtension(), new Editor());
+            code = EditorLauncher.launch(args, stream, stream, new Editor());
         }
         return new String[]
         {
@@ -86,7 +85,6 @@ final class EditorTest
                                          new ByteArrayInputStream(requests.getBytes(StandardCharsets.UTF_8)),
                                          outStream,
                                          errStream,
-                                         new EngineExtension(),
                                          new Editor());
         }
         return new String[]

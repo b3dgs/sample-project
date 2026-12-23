@@ -89,8 +89,9 @@ public final class Game
      * 
      * @param platform The platform owning the window.
      * @param renderer The renderer to attach and to present frames with.
+     * @param log The log of the game.
      */
-    public static void start(Platform platform, RenderBackend renderer)
+    public static void start(Platform platform, RenderBackend renderer, Log log)
     {
         final StringTable strings = Strings.load(createResources(), Locale.getDefault().getLanguage());
         final WindowAppearance window = platform.getCapability(WindowAppearance.class);
@@ -101,7 +102,7 @@ public final class Game
         platform.attach(renderer);
         final FirstScene scene = new FirstScene(platform.getLogicalWidth(), platform.getLogicalHeight());
         final GameLoop loop = new GameLoop(loop(RATE),
-                                           new Log(platform.getLogSink()),
+                                           log,
                                            scene::update,
                                            (alpha, delta) -> renderer.present(scene.render()));
         platform.start(loop, loop.getInbox());

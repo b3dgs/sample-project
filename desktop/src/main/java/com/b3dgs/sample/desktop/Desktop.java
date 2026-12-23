@@ -29,6 +29,9 @@ import com.b3dgs.sample.Game;
  */
 public final class Desktop
 {
+    /** The log of the platform and of the game. */
+    private static final Log LOG = new Log();
+
     /**
      * Main function.
      * 
@@ -42,8 +45,8 @@ public final class Desktop
         final AwtPlatform platform = new AwtPlatform(mode.getWidth(),
                                                      mode.getHeight(),
                                                      Game.display(),
-                                                     new Log().getSink());
-        Game.start(platform, new AwtRenderBackend(platform));
+                                                     LOG.getSink());
+        Game.start(platform, new AwtRenderBackend(platform), LOG);
     }
 
     /**
