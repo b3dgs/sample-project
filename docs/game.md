@@ -23,14 +23,23 @@ at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
-the one acceptance check of the first frame, named `black-screen`: the share of
-pixels within `tolerance` of `color` on each channel must be between `coverage`
-and `most` (both 1.0 for the black screen; a scene that must not stay black
-lowers `most`).
+the one acceptance check of the first frame, version 2, named `black-screen`:
+
+- `aspect` (optional): the `width` and `height` ratio of the logical frame. The
+  readers look for the largest centered rectangle of that aspect in the capture.
+  The black screen gives none: its frame is the whole display.
+- `regions`: one or several, each with a `name`; its place `x`, `y`, `width` and
+  `height` in fractions of the frame, from the top left; and the share of its
+  pixels within `tolerance` of `color` on each channel, which must be between
+  `coverage` and `most` (both 1.0 for the one region of the black screen; a
+  scene that must not stay black lowers `most`).
+
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) both read it. To replace it,
-give the new scene a name, a description, its dominant color and the least and
-the largest share of the display it covers. A check these fields cannot express changes both readers.
+give the new scene a name, a description, its aspect when it has one, and the
+regions that tell it from a wrong frame. A check these fields cannot express
+changes both readers, and their tests: `DesktopTest` and
+[test_check_android.py](../scripts/test_check_android.py).
 
 ## Strings
 

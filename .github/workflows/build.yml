@@ -209,6 +209,9 @@ jobs:
           python3 -I scripts/test_dispatch_check.py
           python3 -I scripts/test_check_assets.py
           python3 -I scripts/test_check_apk.py
+          # With Pillow, without -I: pip may install it in the user folder, which -I leaves out.
+          python3 -m pip install --only-binary :all: --require-hashes -r .github/check-android-requirements.txt
+          python3 scripts/test_check_android.py
           python3 -I scripts/test_check_sonar.py
           python3 -I scripts/test_package_desktop.py
           python3 -I scripts/test_rename_project.py
