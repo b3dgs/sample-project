@@ -8,8 +8,28 @@ Desktop covers the primary display at its current mode. Android fills the
 activity window, hides system bars and resumes after backgrounding.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
-[FirstScene](../game/src/main/java/com/b3dgs/sample/FirstScene.java): it counts
+[FirstScene](../game/src/main/java/com/b3dgs/sample/scene/FirstScene.java): it counts
 the update steps and the simulated seconds, and draws an empty frame.
+
+## Packages
+
+Each module has its own package tree under `com.b3dgs.sample`, one package per
+responsibility, each with its `package-info.java`; a test is in the package of
+the class it tests. The shared logic of the `game` module:
+
+| Package | Role | May call |
+|---|---|---|
+| `com.b3dgs.sample` | `Game`, what the launchers and the editor call: update rate, display, resources, start of the loop. It holds no rule of the game | All the packages below |
+| `com.b3dgs.sample.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
+| `com.b3dgs.sample.strings` | The texts the player sees: `Strings` | The engine |
+
+Add a package for each new subject (for example `world`, `view`, `input`,
+`audio`, `save`) with its row here; no package calls the root one. The resources
+are in the folder of the root package (`Game.RESOURCES`), the strings files in
+its folder `strings/`.
+The other modules have one or two classes and one package each, `desktop`,
+`editor` and `android`: split one by the same rule when it grows, for example
+the playtest hooks of `editor` from its actions and trait factories.
 
 ## Update rate
 
@@ -23,14 +43,23 @@ at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
-the one acceptance check of the first frame, named `black-screen`: the share of
-pixels within `tolerance` of `color` on each channel must be between `coverage`
-and `most` (both 1.0 for the black screen; a scene that must not stay black
-lowers `most`).
+the one acceptance check of the first frame, version 2, named `black-screen`:
+
+- `aspect` (optional): the `width` and `height` ratio of the logical frame. The
+  readers look for the largest centered rectangle of that aspect in the capture.
+  The black screen gives none: its frame is the whole display.
+- `regions`: one or several, each with a `name`; its place `x`, `y`, `width` and
+  `height` in fractions of the frame, from the top left; and the share of its
+  pixels within `tolerance` of `color` on each channel, which must be between
+  `coverage` and `most` (both 1.0 for the one region of the black screen; a
+  scene that must not stay black lowers `most`).
+
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) both read it. To replace it,
-give the new scene a name, a description, its dominant color and the least and
-the largest share of the display it covers. A check these fields cannot express changes both readers.
+give the new scene a name, a description, its aspect when it has one, and the
+regions that tell it from a wrong frame. A check these fields cannot express
+changes both readers, and their tests: `DesktopTest` and
+[test_check_android.py](../scripts/test_check_android.py).
 
 ## Strings
 

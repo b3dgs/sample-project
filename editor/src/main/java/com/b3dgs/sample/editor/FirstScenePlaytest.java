@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.editor.PlaytestValues;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.sample.FirstScene;
 import com.b3dgs.sample.Game;
+import com.b3dgs.sample.scene.FirstScene;
 
 /**
  * The playtest hook of the game: the initial scene run by the editor at the update rate of the game, one update of

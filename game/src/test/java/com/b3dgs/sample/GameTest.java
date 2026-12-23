@@ -32,6 +32,8 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.sample.scene.FirstScene;
+import com.b3dgs.sample.strings.Strings;
 
 /**
  * Test {@link Game}.

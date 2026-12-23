@@ -1,10 +1,19 @@
 {
   "format": "game.first-scene-check",
-  "version": 1,
+  "version": 2,
   "name": "black-screen",
   "description": "The first frame covers the display with opaque black.",
-  "color": "#000000",
-  "tolerance": 0,
-  "coverage": 1.0,
-  "most": 1.0
+  "regions": [
+    {
+      "name": "display",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1.0,
+      "height": 1.0,
+      "color": "#000000",
+      "tolerance": 0,
+      "coverage": 1.0,
+      "most": 1.0
+    }
+  ]
 }

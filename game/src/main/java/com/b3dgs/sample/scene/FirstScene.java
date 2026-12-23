@@ -14,12 +14,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.sample;
+package com.b3dgs.sample.scene;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * The initial scene: its state changes only in {@link #update(double)}, at the fixed rate of {@link Game#RATE}, and
+ * The initial scene: its state changes only in {@link #update(double)}, at the fixed rate of the game, and
  * {@link #render()} reads it. Replace its content with the first scene of the game.
  */
 public final class FirstScene

@@ -24,8 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Frame;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.Robot;
@@ -35,6 +37,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -42,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
 
 /**
@@ -51,6 +57,12 @@ final class DesktopTest
 {
     /** The first scene check, shared with the Android check: game/src/test/resources. */
     private static final String FIRST_SCENE_CHECK = "/first-scene-check.json";
+    /** The optional aspect of the frame in a check. */
+    private static final String ASPECT = "aspect";
+    /** The width of an aspect or of a region in a check. */
+    private static final String WIDTH = "width";
+    /** The height of an aspect or of a region in a check. */
+    private static final String HEIGHT = "height";
     /** Mask of a color channel. */
     private static final int CHANNEL = 0xFF;
     /** Bits of a color channel. */
@@ -72,6 +84,51 @@ final class DesktopTest
         final InvocationTargetException exception = assertThrows(InvocationTargetException.class,
                                                                  constructor::newInstance);
         assertInstanceOf(UnsupportedOperationException.class, exception.getCause());
+    }
+
+    /**
+     * Test that the first scene check covers the whole image, passes on a black one and fails on a single other pixel.
+     * 
+     * @throws IOException If the check cannot be read.
+     */
+    @Test
+    void testFirstSceneCheck() throws IOException
+    {
+        final Configuration check = readCheck();
+        final BufferedImage image = new BufferedImage(32, 20, BufferedImage.TYPE_INT_RGB);
+        assertEquals(List.of(), findFailures(check, image));
+
+        image.setRGB(31, 19, 0x000001);
+        assertEquals(1, findFailures(check, image).size());
+    }
+
+    /**
+     * Test that a check of several regions looks for each color in its place of the frame of the aspect.
+     */
+    @Test
+    void testCheckOfRegions()
+    {
+        final Configuration check = read("""
+            {"aspect": {"width": 2, "height": 1}, "regions": [
+              {"name": "sky", "x": 0.0, "y": 0.0, "width": 1.0, "height": 0.5,
+               "color": "#0000F0", "tolerance": 15, "coverage": 0.9, "most": 1.0},
+              {"name": "ground", "x": 0.0, "y": 0.5, "width": 1.0, "height": 0.5,
+               "color": "#00FF00", "tolerance": 0, "coverage": 0.4, "most": 0.6}]}
+            """.getBytes(StandardCharsets.UTF_8));
+        assertEquals(new Rectangle(0, 5, 20, 10), findFrame(20, 20, check));
+        assertEquals(new Rectangle(10, 0, 20, 10), findFrame(40, 10, check));
+
+        final BufferedImage image = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
+        final Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.BLUE);
+        graphics.fillRect(0, 5, 20, 5);
+        graphics.setColor(Color.GREEN);
+        graphics.fillRect(0, 10, 10, 5);
+        assertEquals(List.of(), findFailures(check, image));
+
+        graphics.fillRect(10, 10, 10, 5);
+        graphics.dispose();
+        assertEquals(List.of("ground 1.0"), findFailures(check, image));
     }
 
     /**
@@ -104,7 +161,7 @@ final class DesktopTest
 
             assertTrue(game.isAlive());
             assertEquals(screen, frame.getBounds());
-            assertFirstScene(robot.createScreenCapture(screen));
+            assertEquals(List.of(), findFailures(readCheck(), robot.createScreenCapture(screen)));
         }
         finally
         {
@@ -143,35 +200,105 @@ final class DesktopTest
     }
 
     /**
-     * Assert that an image passes the first scene check: enough pixels of its color, and not too many.
+     * Read the first scene check.
      * 
-     * @param image The image to check.
+     * @return The check.
      * @throws IOException If the check cannot be read.
      */
-    private static void assertFirstScene(BufferedImage image) throws IOException
+    private static Configuration readCheck() throws IOException
     {
-        final Configuration check;
         try (InputStream input = DesktopTest.class.getResourceAsStream(FIRST_SCENE_CHECK))
         {
             assertNotNull(input, FIRST_SCENE_CHECK);
-            check = new Configuration(new JsonReader().read(input.readAllBytes(), FIRST_SCENE_CHECK).asObject());
+            return read(input.readAllBytes());
         }
-        final int color = Integer.parseInt(check.getString("color").substring(1), 16);
-        final int tolerance = check.getInt("tolerance");
-        long matching = 0L;
-        for (int y = 0; y < image.getHeight(); y++)
+    }
+
+    /**
+     * Read a check.
+     * 
+     * @param json The JSON of the check.
+     * @return The check.
+     */
+    private static Configuration read(byte[] json)
+    {
+        return new Configuration(new JsonReader().read(json, FIRST_SCENE_CHECK).asObject());
+    }
+
+    /**
+     * Find the frame in an image: the whole image, or the largest centered rectangle of the aspect of the check.
+     * 
+     * @param width The width of the image.
+     * @param height The height of the image.
+     * @param check The check, with an aspect (a width and a height) or without.
+     * @return The frame.
+     */
+    private static Rectangle findFrame(int width, int height, Configuration check)
+    {
+        final Configuration aspect = check.getObject(ASPECT, null);
+        if (aspect == null)
         {
-            for (int x = 0; x < image.getWidth(); x++)
+            return new Rectangle(width, height);
+        }
+        final double ratio = aspect.getInt(WIDTH) / (double) aspect.getInt(HEIGHT);
+        final int frameWidth = (int) Math.min(width, Math.round(height * ratio));
+        final int frameHeight = (int) Math.min(height, Math.round(width / ratio));
+        return new Rectangle((width - frameWidth) / 2, (height - frameHeight) / 2, frameWidth, frameHeight);
+    }
+
+    /**
+     * Get the share of the pixels of a region close to its color.
+     * 
+     * @param image The image.
+     * @param frame The frame in the image.
+     * @param region The region, in fractions of the frame from its top left.
+     * @return The share, from 0 to 1.
+     */
+    private static double getShare(BufferedImage image, Rectangle frame, Configuration region)
+    {
+        final int color = Integer.parseInt(region.getString("color").substring(1), 16);
+        final int tolerance = region.getInt("tolerance");
+        final int left = (int) Math.ceil(region.getDouble("x") * frame.width);
+        final int top = (int) Math.ceil(region.getDouble("y") * frame.height);
+        final int right = (int) Math.floor((region.getDouble("x") + region.getDouble(WIDTH)) * frame.width);
+        final int bottom = (int) Math.floor((region.getDouble("y") + region.getDouble(HEIGHT)) * frame.height);
+        long matching = 0L;
+        for (int y = top; y < bottom; y++)
+        {
+            for (int x = left; x < right; x++)
             {
-                if (isClose(image.getRGB(x, y), color, tolerance))
+                if (isClose(image.getRGB(frame.x + x, frame.y + y), color, tolerance))
                 {
                     matching++;
                 }
             }
         }
-        final double coverage = matching / (double) (image.getWidth() * image.getHeight());
-        assertTrue(coverage >= check.getDouble("coverage") && coverage <= check.getDouble("most"),
-                   () -> check.getString("name") + ": " + check.getString("description") + " Coverage " + coverage);
+        return matching / (double) ((right - left) * (bottom - top));
+    }
+
+    /**
+     * Get the regions of a check an image fails: too few pixels of the color, or too many.
+     * 
+     * @param check The check, one region at least.
+     * @param image The image to check.
+     * @return The name and the coverage of each, none if the image passes.
+     */
+    private static List<String> findFailures(Configuration check, BufferedImage image)
+    {
+        final JsonArray regions = check.getArray("regions");
+        assertTrue(regions.size() > 0, "No region");
+        final Rectangle frame = findFrame(image.getWidth(), image.getHeight(), check);
+        final List<String> failures = new ArrayList<>();
+        for (int index = 0; index < regions.size(); index++)
+        {
+            final Configuration region = new Configuration(regions.get(index).asObject());
+            final double share = getShare(image, frame, region);
+            if (share < region.getDouble("coverage") || share > region.getDouble("most"))
+            {
+                failures.add(region.getString("name") + " " + share);
+            }
+        }
+        return failures;
     }
 
     /**
