@@ -108,7 +108,7 @@ final class FirstScenePlaytest implements PlaytestGame
         @Override
         public void read(PlaytestValues values)
         {
-            values.number(STEPS, scene.getSteps());
+            values.number(STEPS, (double) scene.getSteps());
             values.number(TIME, scene.getTime());
         }
 
