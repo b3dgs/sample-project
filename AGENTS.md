@@ -19,6 +19,12 @@ pack or an engine checkout. When upgrading, change the pin in
 scripts/engine.env, and the engine version in pom.xml and android/build.gradle.kts when it
 changes, then run `python3 -I scripts/engine-pack.py` in the same change. The build fails while the pack and the pin disagree.
 
+At the start of a task, check the pin: compare `ENGINE_REF` of scripts/engine.env with the head of the engine,
+`git ls-remote https://github.com/b3dgs/lionengine refs/heads/main`. It is a read: write nothing on the engine side.
+When the engine is ahead, move the pin first, in its own commit (scripts/engine.env, `bash scripts/install-engine.sh`,
+`python3 -I scripts/engine-pack.py`), build, and follow an API change of the engine before the task itself. Say in the
+report whether the pin moved, and report a move the task cannot absorb instead of staying behind silently.
+
 If the engine lacks a capability the game needs, open an issue in `b3dgs/lionengine`
 with its template "Engine change request": a reproducer, the engine revision, what the
 game needs and the workaround considered. Do not work around it before reporting it.
@@ -27,8 +33,8 @@ game needs and the workaround considered. Do not work around it before reporting
 
 The Maven modules are game (shared logic), desktop (AWT launcher) and editor
 (editor launcher of the game data, never shipped). The android Gradle build compiles the sources of game with its own launcher. Keep sources in
-src/main/java and tests in src/test/java of the module they belong to, one package
-per module with its package-info.java. Checkstyle fails every build: write a
+src/main/java and tests in src/test/java of the module they belong to, each module in its
+own package tree, split by responsibility into several packages (for example scene, world, view, input, audio, save), a package-info.java in each: never one package for a whole module. A new class goes to the package of its subject; a package that mixes subjects is split in the change that adds to it. Checkstyle fails every build: write a
 Javadoc block with a summary sentence, @param, @return and @throws on each class,
 method, constructor and field, as the existing sources do, and keep the license
 header unchanged.
