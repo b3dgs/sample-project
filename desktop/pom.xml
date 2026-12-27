@@ -17,15 +17,11 @@
             <artifactId>sample-game</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- The window drawn with OpenGL, which brings its natives of every system: they are packaged.
-             AWT is its fallback. -->
+        <!-- The window drawn with OpenGL, or by AWT where OpenGL cannot start. It brings the natives of every system:
+             they are packaged. -->
         <dependency>
             <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-launcher-lwjgl</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-launcher-awt</artifactId>
+            <artifactId>lionengine-launcher-desktop</artifactId>
         </dependency>
     </dependencies>
     <build>

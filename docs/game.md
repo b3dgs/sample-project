@@ -28,9 +28,9 @@ The launcher opens and closes all of these, and the first scene gives the frame
 the size of the surface when it is entered. The launch gives no name to the
 saves, which then stay in memory: a game that saves adds
 `withStorage("<name>")` to the options.
-Desktop draws with OpenGL (`LwjglLauncher`) when `LwjglPlatform.isAvailable`
-accepts, with AWT (`AwtLauncher`) otherwise. Android extends the `GameActivity`
-of the engine. `GameTest` launches the game without a window, with `GameLaunch`
+Desktop starts with the `DesktopLauncher` of the engine, which draws with OpenGL
+where it is available and with AWT otherwise; the argument `--awt` of the JAR
+takes AWT. Android extends the `GameActivity` of the engine. `GameTest` launches the game without a window, with `GameLaunch`
 on the headless platform of `lionengine-test-support`.
 
 ## Packages

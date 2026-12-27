@@ -45,12 +45,7 @@
             </dependency>
             <dependency>
                 <groupId>com.b3dgs.lionengine</groupId>
-                <artifactId>lionengine-launcher-awt</artifactId>
-                <version>${lionengine.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.b3dgs.lionengine</groupId>
-                <artifactId>lionengine-launcher-lwjgl</artifactId>
+                <artifactId>lionengine-launcher-desktop</artifactId>
                 <version>${lionengine.version}</version>
             </dependency>
             <dependency>

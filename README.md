@@ -13,7 +13,7 @@
 One Java 21 game, two launchers. The initial scene is a **black screen**
 at the current display resolution. Desktop opens a borderless window on
 the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
-(the log says why). Use the system close shortcut to quit. Android uses
+(the log says why) or with the argument `--awt`. Use the system close shortcut to quit. Android uses
 OpenGL ES 2 in the activity window, hides system bars and handles
 pause and resume. The launchers of LionEngine do this on both: they create
 the window, the renderer, the input devices, the sound output and the saves.
