@@ -7,7 +7,11 @@
 # The build itself: what is compiled, with which options, dependencies and engine revision, on which runner.
 pom.xml
 */pom.xml
-.github/*
+.github/workflows/build.yml
+.github/actions/*
+.github/long-build-paths.txt
+.github/no-build-paths.txt
+.github/check-android-requirements.txt
 android/*
 scripts/engine.env
 scripts/install-engine.sh

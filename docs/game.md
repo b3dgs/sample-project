@@ -11,6 +11,28 @@ localized game title. The state lives in
 [FirstScene](../game/src/main/java/com/b3dgs/sample/scene/FirstScene.java): it counts
 the update steps and the simulated seconds, and draws an empty frame.
 
+## Launch
+
+[Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) gives the launchers
+of the engine all they need, the same on every platform:
+
+- `Game.createOptions()`, the `LaunchOptions`: the title of the strings in the
+  language of the system, the display request (`FULL_WINDOW`), the update rate,
+  and the resources of the game (`context.getOptions().shaders()` in a scene,
+  where the renderer reads the shaders of the custom filters too).
+- `Game.create(context)`, the `GameFactory`: the first scene, from the
+  `GameContext`, which holds the platform, the renderer, the frame to draw
+  (`getWiring().getCommands()`), the devices, the sound output and the saves.
+
+The launcher opens and closes all of these, and the first scene gives the frame
+the size of the surface when it is entered. The launch gives no name to the
+saves, which then stay in memory: a game that saves adds
+`withStorage("<name>")` to the options.
+Desktop draws with OpenGL (`LwjglLauncher`) when `LwjglPlatform.isAvailable`
+accepts, with AWT (`AwtLauncher`) otherwise. Android extends the `GameActivity`
+of the engine. `GameTest` launches the game without a window, with `GameLaunch`
+on the headless platform of `lionengine-test-support`.
+
 ## Packages
 
 Each module has its own package tree under `com.b3dgs.sample`, one package per
@@ -19,7 +41,7 @@ the class it tests. The shared logic of the `game` module:
 
 | Package | Role | May call |
 |---|---|---|
-| `com.b3dgs.sample` | `Game`, what the launchers and the editor call: update rate, display, resources, start of the loop. It holds no rule of the game | All the packages below |
+| `com.b3dgs.sample` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.sample.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
 | `com.b3dgs.sample.strings` | The texts the player sees: `Strings` | The engine |
 
@@ -35,7 +57,7 @@ the playtest hooks of `editor` from its actions and trait factories.
 
 `Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) is
 the one place that sets the fixed steps per second (60). The loop takes it
-through `Game.loop(rate)`, the engine defaults otherwise (no frame rate cap:
+from the launch options, the engine defaults otherwise (no frame rate cap:
 the display paces the frames). `GameTest` runs the logic on a simulated clock
 at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
 (`getUpdateRate`), so a playtest script counts the steps of the game.
@@ -67,8 +89,8 @@ One strings file per language (`en`, `fr`, `es`, `de`, `pt`, `it`) in
 `game/src/main/resources/<package path>/strings/`, format `lionengine.strings`,
 loaded by `Strings.load` with the engine `StringTableLoader` from the class
 path on both platforms. English is the reference and the fallback. `StringsTest`
-checks identical keys, identical placeholders and that every character is in
-`Strings.FONT_CHARACTERS`. The engine ships no font and no character set (the
+checks identical keys and placeholders with `StringTable.findProblems`, both ways,
+and that every character is in `Strings.FONT_CHARACTERS`. The engine ships no font and no character set (the
 agent pack says so), so the character set is the game's own choice: the one the
 bitmap font must have, in cell order, printable ASCII then the letters of these
 languages. The game draws no text yet.

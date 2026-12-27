@@ -47,6 +47,15 @@ Wiring: a launcher creates it, `context.getWiring()` (ADR-0487); without one, cr
 
 In the update phase: `camera.getZoom().animate(target, seconds)` (curve `CameraZoom.DEFAULT_CURVE`, `Easing.SMOOTHSTEP`), `animate(target, seconds, Easing.LINEAR / SMOOTHSTEP / QUAD_IN / QUAD_OUT)` (any curve with `isMonotone()`; `BACK_OUT` and `BOUNCE_OUT` throw `IllegalArgumentException`), or `animate(target, seconds, curve, anchorX, anchorY)` to zoom towards a world point that keeps its pixel (ignored while the camera follows, which pivots on the center); each step: `camera.capture()`, then `camera.update(step)` advances the follow and then the zoom, which reaches the target exactly on the step where the duration elapses, at any step rate; the frames show the zoom interpolated with `alpha`; the target is clamped to `getZoom().setRange` at the request; a new request replaces the running one from the current zoom, `getZoom().set` and a duration of `0` apply at once (shown whole from the next frame); `getZoom().isRunning()`, `getTarget()`, `getValue()`; nothing allocated (REQ-CAM-002, ADR-0093, ADR-0194, ADR-0484)
 
+## Keep several points in view with a camera, zooming out when they go apart and back in when they come close (two fighters, several players on one screen, a boss)
+
+- Module: `camera`
+- Types: `Camera`, `CameraFraming`
+- Example: `CameraFramingExample`
+- Since: 11.0.0
+
+Once: `final CameraFraming framing = camera.getFraming()`, `setMargin(x, y)` (meters on each side of the points: half the size of an object and the room beside it), `setZoomRange(lowest, highest)` (default `0.25` to `1`, clamped to `getZoom().setRange`), `setCenterTimeConstant(seconds)` and `setZoomTimeConstant(seconds)` (smoothed, the same at any step rate; `0`, the default, is rigid), `setOffset(x, y)` in meters, then `start()`, the first points and `camera.snap()`; each step: `camera.capture()`, the moves, `framing.clear()`, `framing.add(x, y)` for each point (any number; one alone is followed, none keeps the view), `camera.update(step)`; the zoom is the largest one of the range that shows the box of the points and its margin on both axes, never one at which the view is larger than the bounds as far as the range allows (give the bounds the height of the view at the lowest zoom); the last start wins: `start()` stops the follow and a zoom animation, `getFollow().start` or `setTarget` stops the framing (`isActive()`), `stop()` keeps the view; `getZoom().animate` plays to its end, then the framing takes the zoom back; a `Projection` set by `setCamera(camera, alpha, z)` follows with its depth; nothing allocated (REQ-CAM-011, ADR-0502)
+
 ## Shake a camera, and pick without the shake
 
 - Module: `camera`
@@ -91,3 +100,12 @@ The game registers its object kinds in a `Registry<LevelObjectKind>` (`kinds.reg
 - Since: 11.0.0
 
 `new LevelChange(world, objects, collision, groundLayerName)` over the `LevelObjects` of the game and the collision system of the world; `change(preload, oldIds, oldMaps[, offset])`, on the runtime thread between two steps with a `READY` `LevelPreload`: places the new maps at the offset, builds the objects of the new level there (`LevelObjects.build(level, offsetX, offsetY)`, the position of each object plus the offset), so that an object created on its map finds it in place, sets the shape, platform, slope, side and mark queries of the collision to the ground map, removes the objects of the old level still alive and returns the new IDs; a refusal of the builder leaves the old level whole, the new maps back at the origin. Give the same offset to `LevelProgress` and to `LevelMarkersDrawing`. `LevelChange.seamless(exit, nextLevel[, currentOffset])` gives the offset that puts the entry the exit names on the bottom-left corner of the exit's area; move the camera and the character by it in the same step. `update()` closes one old map per call (`getReleasing()` counts the rest); the sheets stay in the sheet group. The game stops drawing the old maps at the change. Package `composition.level` (ADR-0485). See ADR-0443.
+
+## Give the window of a game its own icon, from a PNG image packaged with it
+
+- Module: `composition`, `platform-api`, `resources`
+- Types: `WindowIcons`, `WindowIcon`, `LaunchOptions`
+- Example: `WindowIconExample`
+- Since: 11.0.0
+
+`LaunchOptions.of(title, width, height).withIcon(WindowIcons.load(resources, new ResourceKey("images/icon.png")))` in the desktop launcher, before the window opens; an image of 64 by 64 pixels for example; a missing image is a `ResourceException`, a broken one an `ImageDecodingException`; Android takes the icon of its manifest; to change it while running: `WindowAppearance` (REQ-PLATFORM-003, ADR-0528)

@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 
 SPEC = importlib.util.spec_from_file_location("package_desktop", Path(__file__).resolve().parent / "package-desktop.py")
 PACKAGE = importlib.util.module_from_spec(SPEC)
@@ -40,6 +41,7 @@ class PackageDesktopTest(unittest.TestCase):
                 self.assertEqual("2.0.0", value(command, "--app-version"))
                 self.assertNotIn("--icon", command)
                 self.assertNotIn("--vendor", command)
+                self.assertNotIn("--java-options", command)
 
     def test_icon_and_vendor(self):
         """The icon of the system is used when the game has one, and the vendor when it is given."""
@@ -51,6 +53,27 @@ class PackageDesktopTest(unittest.TestCase):
                 command = PACKAGE.jpackage_command(folder, system, "MyApp", "my-app.jar", "2.0.0", "input", "dist", "Me")
                 self.assertEqual(str(icons / icon), value(command, "--icon"))
                 self.assertEqual("Me", value(command, "--vendor"))
+
+    def test_java_feature(self):
+        """The feature number is the first number of the version jpackage prints."""
+        self.assertEqual([21, 25, 26], [PACKAGE.java_feature(text) for text in ("21.0.5\n", "25", "26-ea")])
+        with self.assertRaises(ValueError):
+            PACKAGE.java_feature("jpackage")
+
+    def test_java_options(self):
+        """LWJGL gets its options from Java 24 on, another JAR and an earlier runtime get none."""
+        with tempfile.TemporaryDirectory() as folder:
+            plain, native = Path(folder) / "plain.jar", Path(folder) / "native.jar"
+            for jar, entry in ((plain, "com/example/Game.class"), (native, "org/lwjgl/glfw/GLFW.class")):
+                with zipfile.ZipFile(jar, "w") as zipped:
+                    zipped.writestr(entry, b"")
+            self.assertEqual([], PACKAGE.java_options(native, 21))
+            self.assertEqual([], PACKAGE.java_options(plain, 25))
+            options = PACKAGE.java_options(native, 24)
+            self.assertEqual(list(PACKAGE.LWJGL_OPTIONS), options)
+            command = PACKAGE.jpackage_command(folder, "Linux", "MyApp", native, "2.0.0", "input", "dist", options=options)
+            self.assertEqual(len(options), command.count("--java-options"))
+            self.assertEqual(options[0], value(command, "--java-options"))
 
     def test_icons_of_the_project(self):
         """The project has the icon of every packaged system, or of none."""

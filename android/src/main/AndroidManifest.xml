@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
-    <application android:icon="@mipmap/lionengine_icon" android:label="Sample" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
-        <activity android:name=".android.GameActivity" android:exported="true">
+    <!-- A game: its orientation is kept on the large screens too, from Android 16 on. The activity stays through every change of
+         the device (a turn, a gamepad paired, the dark theme, a split screen, a fold): created again, it would start a new game. -->
+    <application android:icon="@mipmap/lionengine_icon" android:label="Sample" android:appCategory="game" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <activity android:name=".android.GameActivity" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|locale|layoutDirection|colorMode|keyboard|keyboardHidden|navigation|touchscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -10,11 +10,13 @@
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=tests)
 
-One Java 21 game loop, two launchers. The initial scene is a **black screen**
-at the current display resolution. Desktop opens a borderless AWT window on
-the primary monitor. Use the system close shortcut to quit. Android uses
-OpenGL ES 2 and the current activity bounds, hides system bars and handles
-pause and resume through LionEngine.
+One Java 21 game, two launchers. The initial scene is a **black screen**
+at the current display resolution. Desktop opens a borderless window on
+the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
+(the log says why). Use the system close shortcut to quit. Android uses
+OpenGL ES 2 in the activity window, hides system bars and handles
+pause and resume. The launchers of LionEngine do this on both: they create
+the window, the renderer, the input devices, the sound output and the saves.
 
 ## Quick start
 
@@ -24,6 +26,8 @@ The script installs the whole engine from the revision pinned in
 [engine.env](scripts/engine.env): it clones or updates the checkout in the
 sibling directory `../lionengine` (or the directory given as argument) and
 skips the installation when the installed engine is already the pinned one.
+It never moves a checkout that is on a branch or holds changed files, where
+somebody works: give it another folder then (`bash scripts/install-engine.sh .engine`).
 
 ```sh
 bash scripts/install-engine.sh
@@ -34,6 +38,10 @@ java -jar editor/target/sample-editor.jar validate game/src/main/resources
 python3 -I scripts/check-assets.py   # checks the game assets
 python3 -I scripts/check-sonar.py    # SonarCloud check before the first push of a pull request (AGENTS.md)
 ```
+
+The JAR holds the natives of every desktop system. On a Java 24 or later runtime, the options
+`--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` before `-jar` remove
+the warnings of the JDK about LWJGL. On macOS, OpenGL needs `-XstartOnFirstThread`: the window is an AWT one without it.
 
 [scripts/setup-session.sh](scripts/setup-session.sh) is the SessionStart hook of cloud sessions: it prepares the JDK, the proxy and the pinned engine.
 
@@ -47,7 +55,7 @@ Central's snapshot repository and the install step becomes optional.
 | [pom.xml](pom.xml) | Maven aggregator, child of [b3dgs-parent](https://github.com/b3dgs/b3dgs-parent) |
 | [.mvn/maven.config](.mvn/maven.config) | Maven options of every run: 8 tries of a download instead of 3, Maven Central answering 429 to the CI at times (`aether.connector.http.retryHandler.count` is the name Maven 3.9 reads, `aether.transport.http.retryHandler.count` the one of Maven 4) |
 | [game](game) | `sample-game`: shared game logic and its headless tests, in several packages ([docs/game.md](docs/game.md#packages)) |
-| [desktop](desktop) | `sample-desktop`: AWT launcher, its display test and the executable JAR |
+| [desktop](desktop) | `sample-desktop`: OpenGL launcher with AWT as its fallback, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
 | [editor](editor) | `sample-editor`: editor launcher of the game data (window, `validate`, `serve`, `playtest`...), never shipped |
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
@@ -81,8 +89,8 @@ build compares every file with the engine it installs.
 Install Android SDK Platform 37.2, Build Tools 36.0.0 and platform-tools.
 Set ANDROID_HOME or use android/local.properties. Connect an API 26+ device
 or emulator. The engine's Java modules come from the local Maven repository
-as above. Its Android platform frontend is a source module of the engine's
-Gradle build, so the checkout made by `scripts/install-engine.sh` is needed as well. Only the frontend Java and
+as above. Its Android launcher, platform, input and audio are source modules of the engine's
+Gradle build, so the checkout made by `scripts/install-engine.sh` is needed as well. Only their Java and the
 icon resources are imported. The game has no network or storage permissions.
 
 ```sh
@@ -98,26 +106,33 @@ to change the checkout.
 
 The first scene check is [first-scene-check.json](game/src/test/resources/first-scene-check.json).
 - Run `xvfb-run -a mvn -DscreenTest=true verify` on Linux.
-  This checks window bounds, every pixel and shutdown on an isolated screen.
+  This checks the size of the frame, every pixel of the screen and shutdown on an isolated screen,
+  with OpenGL (skipped where it cannot start) and with AWT.
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
   `python3 scripts/check-android.py` after assembling. It installs the APK
   and checks the focused display on launch and after returning from Home.
-- [GitHub Actions](.github/workflows/build.yml) runs two builds. The engine is
-  installed once per run and cached by its revision. The **short** build, for
-  every pull request, runs on Linux with JDK 21: compilation, checkstyle,
+- [GitHub Actions](.github/workflows/build.yml) runs one of two builds, or none. The engine is
+  installed once per run and cached by its revision. A pull request that changes only
+  documents ([no-build-paths.txt](.github/no-build-paths.txt): what no build step reads)
+  starts **no build**: [docs-check.yml](.github/workflows/docs-check.yml) checks it, as it
+  checks every pull request. The **short** build, for every other pull request and for
+  main after a merge, runs on Linux with JDK 21: compilation, checkstyle,
   headless tests, data checks and the Android compilation. Both builds send the
   [SonarCloud analysis](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
   from Linux with JDK 21 when the secret `SONAR_TOKEN` is available (not for
   pull requests from forks): a failed quality gate fails the build. The **long** build
-  adds Windows, JDK 25, the screen test, Android lint and the
+  adds JDK 25 on Linux, Windows with JDK 21, the screen test, Android lint and the
   emulator check, and packages the Windows and Linux applications with their own
   Java runtime ([package-desktop.py](scripts/package-desktop.py)) and the Android APK
-  and bundle (the debug APK is for testing only);
-  [check-apk.py](scripts/check-apk.py) refuses a package that holds a development
-  file of the data. It runs when a path of
+  and bundle (the debug APK is for testing only), in the jobs that built them;
+  [check-apk.py](scripts/check-apk.py) refuses a package that holds a file that is
+  not shipped. Once the game has generators of its assets with tests
+  (`scripts/test_generate_*.py`, with Pillow), the job `generators` runs them in the
+  long build and in a short one that changes a generator or its test; without such a
+  test the job is skipped. The long build runs when a path of
   [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull
   request has the label `full-build`, by hand, for a tag, and daily when main
-  changed since the last long build. macOS is on demand only: run the build
+  changed more than documents since the last long build. macOS is on demand only: run the build
   workflow by hand with the `macos` input now and then, for example before a
   release (its hosted runners are often unavailable). The `required` check passes when the
   planned build passed. Require the checks `required` and `docs` on main; the packaging of the
@@ -133,14 +148,17 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    repository). Replace the icon by hand: `desktop/src/main/package/icon.png` (Linux) and
    `icon.ico` (Windows) for the desktop application, each with its provenance entry, and the
    `android:icon` of the manifest for Android.
+   Change by hand too the vendor of the desktop packages, `--vendor` in
+   [build.yml](.github/workflows/build.yml), and the copyright of the license headers when the
+   game is not of the same author.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
    [FirstScene.java](game/src/main/java/com/b3dgs/sample/scene/FirstScene.java) to update state
-   and draw, and increase its command capacity as needed;
-   [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate and
-   the start of the loop. Keep platform setup in
+   and draw; [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate, the
+   options of the launch and the first scene ([docs/game.md](docs/game.md#launch)). Keep what only
+   one platform needs in
    [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
    [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
-3. Adapt [AGENTS.md](AGENTS.md), module guidance and the five shared skills.
+3. Adapt [AGENTS.md](AGENTS.md), module guidance and the six shared skills.
    Keep the lionengine skill as copied: it is the engine's own description.
    Replace the first scene check game/src/test/resources/first-scene-check.json (see docs/game.md).
    Review the [GPL license](LICENSE) before distributing a derivative.
@@ -148,8 +166,8 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 ## Optional workflows
 
 The macOS capture and desktop startup benchmark are manual diagnostics.
-The benchmark measures time until AWT reports a visible window, sampled at
-100 ms intervals. The documentation site and agent decision packet workflows
+The benchmark measures time until the first scene covers the screen, with OpenGL
+and with AWT, sampled at 100 ms intervals. The documentation site and agent decision packet workflows
 produce review artifacts without publishing a site or posting to an issue.
 
 Branch updates and merges are manual, restricted to same-repository

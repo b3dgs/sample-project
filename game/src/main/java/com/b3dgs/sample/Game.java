@@ -16,26 +16,22 @@
  */
 package com.b3dgs.sample;
 
-import java.util.Collections;
 import java.util.Locale;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.platform.WindowAppearance;
-import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.sample.scene.FirstScene;
 import com.b3dgs.sample.strings.Strings;
 
 /**
- * The start of the game, which the launchers call. Each launcher owns its window and renderer.
+ * What the launchers start: the options of the game and its first scene. The launcher of the engine owns the window,
+ * the renderer, the devices, the sound output and the saves, and gives them to the game in its {@link GameContext}.
  */
 public final class Game
 {
@@ -48,33 +44,10 @@ public final class Game
     public static final String RESOURCES = Game.class.getName()
                                                      .substring(0, Game.class.getName().lastIndexOf('.'))
                                                      .replace('.', '/');
-
-    /**
-     * Create the display request, covering the display without changing its current video mode.
-     * 
-     * @return The display request.
-     */
-    public static DisplayRequest display()
-    {
-        return new DisplayRequest(ScreenMode.FULL_WINDOW, null, null, ScalingPolicy.FIT, Collections.emptyList());
-    }
-
-    /**
-     * Create the loop configuration of an update rate, the other values being the engine defaults.
-     * 
-     * @param rate The update steps per second, {@link #RATE} for the game.
-     * @return The loop configuration.
-     * @throws IllegalArgumentException If the rate is outside the range of {@link LoopConfig}.
-     */
-    public static LoopConfig loop(int rate)
-    {
-        return new LoopConfig(rate,
-                              LoopConfig.DEFAULT_LAG_CAP_SECONDS,
-                              LoopConfig.DEFAULT_TIME_SCALE,
-                              LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS,
-                              LoopConfig.DEFAULT_INBOX_CAPACITY,
-                              LoopConfig.DEFAULT.maxFrameRate());
-    }
+    /** Width of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
+    private static final int WIDTH = 320;
+    /** Height of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
+    private static final int HEIGHT = 180;
 
     /**
      * Create the resources of the game, read from the class path under {@link #RESOURCES} on every platform.
@@ -87,27 +60,31 @@ public final class Game
     }
 
     /**
-     * Start the game on the game thread of the calling platform.
+     * Create the options of the launch: the title in the language of the system, a window covering the display without
+     * changing its video mode, the update rate {@link #RATE}, the engine defaults otherwise, and the resources of the
+     * game, which it reads from there.
      * 
-     * @param platform The platform owning the window.
-     * @param renderer The renderer to attach and to present frames with.
-     * @param log The log of the game.
+     * @return The options, the same on every platform.
      */
-    public static void start(Platform platform, RenderBackend renderer, Log log)
+    public static LaunchOptions createOptions()
     {
-        final StringTable strings = Strings.load(createResources(), Locale.getDefault().getLanguage());
-        final WindowAppearance window = platform.getCapability(WindowAppearance.class);
-        if (window != null)
-        {
-            window.setTitle(strings.get(Strings.TITLE));
-        }
-        platform.attach(renderer);
-        final FirstScene scene = new FirstScene(platform.getLogicalWidth(), platform.getLogicalHeight());
-        final GameLoop loop = new GameLoop(loop(RATE),
-                                           log,
-                                           scene::update,
-                                           (alpha, delta) -> renderer.present(scene.render()));
-        platform.start(loop, loop.getInbox());
+        final Resources resources = createResources();
+        final StringTable strings = Strings.load(resources, Locale.getDefault().getLanguage());
+        return LaunchOptions.of(strings.get(Strings.TITLE), WIDTH, HEIGHT)
+                            .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
+                            .withUpdateRate(RATE)
+                            .withShaders(resources);
+    }
+
+    /**
+     * Create the first scene: the {@link com.b3dgs.lionengine.composition.GameFactory} of the launchers.
+     * 
+     * @param context What the launcher gives the game.
+     * @return The first scene.
+     */
+    public static Scene create(GameContext context)
+    {
+        return new FirstScene(context);
     }
 
     /**

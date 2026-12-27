@@ -14,11 +14,11 @@
     <dependencies>
         <dependency>
             <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-runtime</artifactId>
+            <artifactId>lionengine-composition</artifactId>
         </dependency>
         <dependency>
             <groupId>com.b3dgs.lionengine</groupId>
-            <artifactId>lionengine-platform-api</artifactId>
+            <artifactId>lionengine-test-support</artifactId>
         </dependency>
     </dependencies>
 </project>

@@ -7,6 +7,10 @@ Windows and Linux only (macOS is not packaged). Writes <Name>-<system>.zip (Wind
 would lose the execution rights) in the current folder, and prints its size.
 The version is the one of pom.xml without -SNAPSHOT (jpackage wants numbers: 1.0.0). The icon is
 desktop/src/main/package/icon.ico (Windows) or icon.png (Linux) when the game has one, the one of jpackage otherwise.
+The Java runtime of the application is the one of the JDK that runs jpackage. When it is Java 24 or later and the JAR
+holds LWJGL, the application starts with the options the engine gives its own packages for such a runtime
+(scripts/package-showcase.sh of the engine): the JNI bindings of LWJGL as Java 21 reads them, and no warning of the JDK
+about JNI and sun.misc.Unsafe. A Java 21 runtime needs none, and would refuse the last one.
 """
 from pathlib import Path
 import platform
@@ -19,6 +23,11 @@ import xml.etree.ElementTree as ElementTree
 import zipfile
 
 ICONS = {"Windows": "icon.ico", "Linux": "icon.png"}
+# The first Java version whose runtime needs the options below to run LWJGL as Java 21 does, and the options.
+LATER_JAVA = 24
+LWJGL = "org/lwjgl/"
+LWJGL_OPTIONS = ("-Djdk.util.jar.version=21", "--enable-native-access=ALL-UNNAMED",
+                 "--sun-misc-unsafe-memory-access=allow")
 PACKAGE = "desktop/src/main/package"
 POM = "{http://maven.apache.org/POM/4.0.0}"
 
@@ -32,7 +41,25 @@ def app_version(root):
     return number
 
 
-def jpackage_command(root, system, name, jar, version, input_folder, dest, vendor=None):
+def java_feature(text):
+    """Return the feature number of a Java version as jpackage --version prints it ("21.0.5", "25", "26-ea")."""
+    found = re.match(r"\s*(\d+)", text)
+    if not found:
+        raise ValueError(f"Not a Java version: {text!r}")
+    return int(found.group(1))
+
+
+def java_options(jar, feature):
+    """Return the JVM options of the application: those of LWJGL on a later runtime, when the JAR holds LWJGL."""
+    if feature < LATER_JAVA:
+        return []
+    with zipfile.ZipFile(jar) as zipped:
+        if not any(entry.startswith(LWJGL) for entry in zipped.namelist()):
+            return []
+    return list(LWJGL_OPTIONS)
+
+
+def jpackage_command(root, system, name, jar, version, input_folder, dest, vendor=None, options=()):
     """Return the jpackage command for a system ("Windows" or "Linux")."""
     if system not in ICONS:
         raise ValueError(f"Not packaged on {system}")
@@ -43,6 +70,8 @@ def jpackage_command(root, system, name, jar, version, input_folder, dest, vendo
         command += ["--icon", str(icon)]
     if vendor:
         command += ["--vendor", vendor]
+    for option in options:
+        command += ["--java-options", option]
     return command
 
 
@@ -75,7 +104,9 @@ def main(root, name, jar, dest, vendor=None):
         shutil.rmtree(folder, ignore_errors=True)
     input_folder.mkdir(parents=True)
     shutil.copy(jar, input_folder)
-    subprocess.run(jpackage_command(root, system, name, jar, version, input_folder, dest, vendor), check=True)
+    feature = java_feature(subprocess.run(["jpackage", "--version"], capture_output=True, text=True, check=True).stdout)
+    options = java_options(jar, feature)
+    subprocess.run(jpackage_command(root, system, name, jar, version, input_folder, dest, vendor, options), check=True)
     path = archive(dest / name, name, system)
     print(f"{path}: {path.stat().st_size / (1024 * 1024):.1f} MiB, version {version}")
     return 0

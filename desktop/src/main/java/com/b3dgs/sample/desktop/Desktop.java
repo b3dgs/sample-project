@@ -16,22 +16,19 @@
  */
 package com.b3dgs.sample.desktop;
 
-import java.awt.DisplayMode;
-import java.awt.GraphicsEnvironment;
-
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.composition.GameFactory;
+import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
+import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
+import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.sample.Game;
 
 /**
- * Borderless desktop launcher. Close with the system window shortcut.
+ * Borderless desktop launcher: a window drawn with OpenGL, or by AWT where OpenGL cannot start, the reason logged.
+ * Close with the system window shortcut.
  */
 public final class Desktop
 {
-    /** The log of the platform and of the game. */
-    private static final Log LOG = new Log();
-
     /**
      * Main function.
      * 
@@ -39,14 +36,27 @@ public final class Desktop
      */
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
-        final DisplayMode mode = GraphicsEnvironment.getLocalGraphicsEnvironment()
-                                                    .getDefaultScreenDevice()
-                                                    .getDisplayMode();
-        final AwtPlatform platform = new AwtPlatform(mode.getWidth(),
-                                                     mode.getHeight(),
-                                                     Game.display(),
-                                                     LOG.getSink());
-        Game.start(platform, new AwtRenderBackend(platform), LOG);
+        final LaunchOptions options = Game.createOptions();
+        launch(options, Game::create, LwjglPlatform.isAvailable(options.log().getSink()));
+    }
+
+    /**
+     * Launch the game in its window until it ends.
+     * 
+     * @param options The options of the game.
+     * @param factory The factory of its first scene.
+     * @param openGl {@code true} to draw with OpenGL, {@code false} with AWT.
+     */
+    static void launch(LaunchOptions options, GameFactory factory, boolean openGl)
+    {
+        if (openGl)
+        {
+            LwjglLauncher.launch(options, factory);
+        }
+        else
+        {
+            AwtLauncher.launch(options, factory);
+        }
     }
 
     /**

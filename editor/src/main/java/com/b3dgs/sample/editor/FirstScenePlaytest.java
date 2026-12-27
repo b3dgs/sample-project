@@ -18,13 +18,14 @@ package com.b3dgs.sample.editor;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.editor.PlaytestContext;
 import com.b3dgs.lionengine.editor.PlaytestGame;
 import com.b3dgs.lionengine.editor.PlaytestProbe;
 import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.editor.PlaytestValues;
 import com.b3dgs.lionengine.input.ActionFrame;
-import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.sample.Game;
 import com.b3dgs.sample.scene.FirstScene;
 
@@ -73,8 +74,10 @@ final class FirstScenePlaytest implements PlaytestGame
         {
             throw new IllegalArgumentException("The game plays only the level " + LEVEL + ": " + context.level());
         }
-        return new Run(new FirstScene(context.platform().getLogicalWidth(), context.platform().getLogicalHeight()),
-                       context.backend());
+        return new Run(new GameContext(Game.createOptions().withLog(context.log()),
+                                       context.platform(),
+                                       context.backend(),
+                                       System::nanoTime));
     }
 
     /**
@@ -84,19 +87,19 @@ final class FirstScenePlaytest implements PlaytestGame
     {
         /** The scene. */
         private final FirstScene scene;
-        /** The renderer of the pictures. */
-        private final RenderBackend backend;
+        /** What the scene gets, with the renderer of the pictures. */
+        private final GameContext context;
 
         /**
          * Create a run.
          * 
-         * @param scene The scene in its initial state.
-         * @param backend The renderer of the pictures.
+         * @param context What the scene gets, its loop never started: the script gives the steps.
          */
-        Run(FirstScene scene, RenderBackend backend)
+        Run(GameContext context)
         {
-            this.scene = scene;
-            this.backend = backend;
+            this.context = context;
+            scene = new FirstScene(context);
+            scene.enter();
         }
 
         @Override
@@ -121,13 +124,16 @@ final class FirstScenePlaytest implements PlaytestGame
         @Override
         public void draw()
         {
-            backend.present(scene.render());
+            final CommandBuffer commands = context.getWiring().getCommands();
+            commands.clear();
+            scene.render(1.0, 0.0);
+            context.getRenderer().present(commands);
         }
 
         @Override
         public void close()
         {
-            // The scene holds no resource.
+            scene.exit();
         }
     }
 }
