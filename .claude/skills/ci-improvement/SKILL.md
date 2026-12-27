@@ -13,7 +13,7 @@ description: Diagnose a failed GitHub Actions run of this game or change its wor
 | `.github/actions/setup-build/action.yml` | JDK, Maven cache (restored only; the `engine` job saves it), engine cache by `scripts/engine.env` and `scripts/install-engine.sh` |
 | `scripts/build-tier.py`, `.github/long-build-paths.txt`, `.github/no-build-paths.txt` | The tier of a list of changed paths: `none` (documents only), `short`, `long` |
 | `.github/workflows/docs-check.yml` | The check `docs`, on every pull request: `check-docs.py` and the rename test |
-| `.github/workflows/merge-agent-pr.yml` | The merge of an agent pull request, started by an admin; it starts the build and the docs check of main, and the website when it changed |
+| `.github/workflows/merge-agent-pr.yml` | The merge of an agent pull request, started by an admin; it then starts the build and the docs check of main |
 | `website.yml`, `benchmark.yml`, `mac-run.yml`, `claude-packet.yml`, `update-agent-branches.yml` | The site, and manual diagnostics |
 
 Tiers: **none** when every changed path is in `no-build-paths.txt`; **short** (Linux, JDK 21: checkstyle, headless
@@ -35,7 +35,8 @@ documents. macOS only by hand with the input `macos`.
 ## A change
 
 - [ ] Try the plan without a push: the script of the step `tier` of the job `plan` runs in a shell with
-  `GITHUB_EVENT_NAME`, `BASE`, `GITHUB_SHA`, `LABELS='[]'`, `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` set. A list of
+  `GITHUB_EVENT_NAME`, `BASE`, `GITHUB_SHA`, `LABELS='[]'`, `GITHUB_OUTPUT`, `GITHUB_STEP_SUMMARY` and
+  `RUNNER_TEMP` set. A list of
   paths: `printf '%s\n' <paths> | python3 -I scripts/build-tier.py`.
 - [ ] `python3 -I scripts/test_build_tier.py` and `python3 -I scripts/build-tier.py --check` (a pattern that matches
   no file fails). A path is added to `no-build-paths.txt` only when no build step, test or script reads it: grep the
@@ -48,8 +49,9 @@ documents. macOS only by hand with the input `macos`.
 - [ ] `required` needs every job and names each result: add a new job to its `needs`, its `env` and its checks.
 - [ ] A change of `build.yml` or of the POMs makes a new Maven cache key; a change of `engine.env` or of
   `install-engine.sh` installs the engine again in every job that misses its cache (several minutes each).
-- [ ] The workflows, the action, the tier script and the shared scripts are the same in the games of the engine but
-  for the names: make the same change in the sibling game, or say in the report that it waits there.
+- [ ] The workflows, the action, the tier script and the shared scripts of the games come from this template; a
+  game adds its own (a website, generators) and a shared one may differ there: compare before copying a change,
+  and make it in the games too, or say in the report that it waits there.
 - [ ] Report the wall time and the job minutes before and after, from real runs
   (`gh api "repos/b3dgs/sample-project/actions/runs?per_page=30"`), and the jobs that only the CI can prove.
 
@@ -60,7 +62,7 @@ documents. macOS only by hand with the input `macos`.
 | `desktop` (each system and JDK) | 1 to 1.5 minutes | the Maven step: 40 to 70 s |
 | `engine` | 1 minute with its cache | 3 minutes on Linux and 6 on Windows when `scripts/engine.env` or `install-engine.sh` changed |
 | `android` | 2.5 minutes long | `assembleDebug lintDebug` 35 s, the emulator 85 s |
-| `package-desktop` | 1.5 minutes | the build without tests, then `jpackage` |
+| The packaging step of `desktop`, in the long build (JDK 21) | 1.5 minutes | `jpackage` from the JAR the job just built and tested |
 
 The engine installation is the longest step of a build of the template: a build that restores its cache takes
 3 to 4 minutes of wall time. The times grow with the tests of the game: those of `game` set the time of every
