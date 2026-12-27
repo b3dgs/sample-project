@@ -145,12 +145,14 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
    ID and root project, manifest label, strings title, workflows, badges and the SonarCloud
    organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
-   repository). Replace the icon by hand: `desktop/src/main/package/icon.png` (Linux) and
-   `icon.ico` (Windows) for the desktop application, each with its provenance entry, and the
-   `android:icon` of the manifest for Android.
+   repository). Add the icons by hand, the template has none: `desktop/src/main/package/icon.png`
+   (Linux) and `icon.ico` (Windows) for the desktop application, each with its provenance entry,
+   and Android resources named by `android:icon` of the manifest, which names the icon of the
+   engine until then.
    Change by hand too the vendor of the desktop packages, `--vendor` in
-   [build.yml](.github/workflows/build.yml), and the copyright of the license headers when the
-   game is not of the same author.
+   [build.yml](.github/workflows/build.yml), and, when the game is not of the same author, the
+   copyright of the license headers and the contact of `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`
+   and `.github/ISSUE_TEMPLATE/`.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
    [FirstScene.java](game/src/main/java/com/b3dgs/sample/scene/FirstScene.java) to update state
    and draw; [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate, the
