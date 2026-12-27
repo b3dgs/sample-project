@@ -21,7 +21,10 @@ the window, the renderer, the input devices, the sound output and the saves.
 ## Quick start
 
 Install a JDK 21 or 25 and Maven 3.9. Run commands from this repository.
-Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository.
+Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository,
+and take the versions of its modules from `lionengine-bom`, imported once in
+[pom.xml](pom.xml) and in [android/build.gradle.kts](android/build.gradle.kts):
+a new engine module is named without a version.
 The script installs the whole engine from the revision pinned in
 [engine.env](scripts/engine.env): it clones or updates the checkout in the
 sibling directory `../lionengine` (or the directory given as argument) and
