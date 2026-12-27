@@ -50,8 +50,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.launcher.desktop.DesktopLauncher;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
@@ -151,13 +151,13 @@ final class DesktopTest
     @EnabledIfSystemProperty(named = SCREEN_TEST, matches = "true")
     void testCoversScreenWithOpenGl() throws Exception
     {
-        assumeTrue(LwjglPlatform.isAvailable(new Log().getSink()), "No OpenGL here");
+        assumeTrue(DesktopLauncher.isOpenGl(Game.createOptions()), "No OpenGL here");
 
-        assertInstanceOf(LwjglPlatform.class, assertCoversScreen(true));
+        assertInstanceOf(LwjglPlatform.class, assertCoversScreen("OpenGL"));
     }
 
     /**
-     * Test that the window of the fallback, drawn by AWT, covers the screen with the first scene until the game ends.
+     * Test that the argument of the AWT window gives the game a window drawn by AWT, which covers the screen with the first scene until the game ends.
      * 
      * @throws Exception If the display cannot be observed.
      */
@@ -165,17 +165,18 @@ final class DesktopTest
     @EnabledIfSystemProperty(named = SCREEN_TEST, matches = "true")
     void testCoversScreenWithAwt() throws Exception
     {
-        assertInstanceOf(AwtPlatform.class, assertCoversScreen(false));
+        assertInstanceOf(AwtPlatform.class, assertCoversScreen("AWT", DesktopLauncher.AWT_ARGUMENT));
     }
 
     /**
      * Launch the game over a white screen, assert that its first scene covers it, then stop the game.
      * 
-     * @param openGl {@code true} to draw with OpenGL, {@code false} with AWT.
+     * @param renderer The name of the renderer expected, for the startup time.
+     * @param arguments The arguments of the launch.
      * @return The platform the game had.
      * @throws Exception If the display cannot be observed.
      */
-    private static Platform assertCoversScreen(boolean openGl) throws Exception
+    private static Platform assertCoversScreen(String renderer, String... arguments) throws Exception
     {
         final Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
                                                     .getDefaultScreenDevice()
@@ -191,11 +192,11 @@ final class DesktopTest
         });
         final AtomicReference<Throwable> error = new AtomicReference<>();
         final AtomicReference<GameContext> given = new AtomicReference<>();
-        final Thread game = new Thread(() -> Desktop.launch(Game.createOptions(), context ->
+        final Thread game = new Thread(() -> Desktop.launch(context ->
         {
             given.set(context);
             return Game.create(context);
-        }, openGl));
+        }, arguments));
         game.setUncaughtExceptionHandler((thread, failure) -> error.set(failure));
         try
         {
@@ -204,7 +205,7 @@ final class DesktopTest
             game.start();
 
             assertEquals(List.of(), awaitFirstScene(robot, screen, ATTEMPTS), () -> "Launcher error " + error.get());
-            System.out.println("Desktop startup to the first scene, " + (openGl ? "OpenGL" : "AWT") + " (ms) "
+            System.out.println("Desktop startup to the first scene, " + renderer + " (ms) "
                                + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
             assertTrue(game.isAlive());
         }

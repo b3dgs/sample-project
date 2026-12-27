@@ -13,7 +13,7 @@
 One Java 21 game, two launchers. The initial scene is a **black screen**
 at the current display resolution. Desktop opens a borderless window on
 the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
-(the log says why). Use the system close shortcut to quit. Android uses
+(the log says why) or with the argument `--awt`. Use the system close shortcut to quit. Android uses
 OpenGL ES 2 in the activity window, hides system bars and handles
 pause and resume. The launchers of LionEngine do this on both: they create
 the window, the renderer, the input devices, the sound output and the saves.
@@ -21,7 +21,10 @@ the window, the renderer, the input devices, the sound output and the saves.
 ## Quick start
 
 Install a JDK 21 or 25 and Maven 3.9. Run commands from this repository.
-Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository.
+Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository,
+and take the versions of its modules from `lionengine-bom`, imported once in
+[pom.xml](pom.xml) and in [android/build.gradle.kts](android/build.gradle.kts):
+a new engine module is named without a version.
 The script installs the whole engine from the revision pinned in
 [engine.env](scripts/engine.env): it clones or updates the checkout in the
 sibling directory `../lionengine` (or the directory given as argument) and
@@ -145,12 +148,14 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
    ID and root project, manifest label, strings title, workflows, badges and the SonarCloud
    organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
-   repository). Replace the icon by hand: `desktop/src/main/package/icon.png` (Linux) and
-   `icon.ico` (Windows) for the desktop application, each with its provenance entry, and the
-   `android:icon` of the manifest for Android.
+   repository). Add the icons by hand, the template has none: `desktop/src/main/package/icon.png`
+   (Linux) and `icon.ico` (Windows) for the desktop application, each with its provenance entry,
+   and Android resources named by `android:icon` of the manifest, which names the icon of the
+   engine until then.
    Change by hand too the vendor of the desktop packages, `--vendor` in
-   [build.yml](.github/workflows/build.yml), and the copyright of the license headers when the
-   game is not of the same author.
+   [build.yml](.github/workflows/build.yml), and, when the game is not of the same author, the
+   copyright of the license headers and the contact of `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`
+   and `.github/ISSUE_TEMPLATE/`.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
    [FirstScene.java](game/src/main/java/com/b3dgs/sample/scene/FirstScene.java) to update state
    and draw; [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate, the

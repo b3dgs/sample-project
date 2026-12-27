@@ -17,46 +17,34 @@
 package com.b3dgs.sample.desktop;
 
 import com.b3dgs.lionengine.composition.GameFactory;
-import com.b3dgs.lionengine.composition.LaunchOptions;
-import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
-import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
-import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
+import com.b3dgs.lionengine.launcher.desktop.DesktopLauncher;
 import com.b3dgs.sample.Game;
 
 /**
- * Borderless desktop launcher: a window drawn with OpenGL, or by AWT where OpenGL cannot start, the reason logged.
- * Close with the system window shortcut.
+ * Borderless desktop launcher: the {@link DesktopLauncher} of the engine draws the window with OpenGL, or with AWT
+ * where OpenGL cannot start, the reason logged. Close with the system window shortcut.
  */
 public final class Desktop
 {
     /**
      * Main function.
      * 
-     * @param args The arguments (none).
+     * @param args The arguments: {@link DesktopLauncher#AWT_ARGUMENT} takes AWT, the others are ignored.
      */
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
-        final LaunchOptions options = Game.createOptions();
-        launch(options, Game::create, LwjglPlatform.isAvailable(options.log().getSink()));
+        launch(Game::create, args);
     }
 
     /**
      * Launch the game in its window until it ends.
      * 
-     * @param options The options of the game.
      * @param factory The factory of its first scene.
-     * @param openGl {@code true} to draw with OpenGL, {@code false} with AWT.
+     * @param arguments The arguments of {@link #main(String[])}.
      */
-    static void launch(LaunchOptions options, GameFactory factory, boolean openGl)
+    static void launch(GameFactory factory, String... arguments)
     {
-        if (openGl)
-        {
-            LwjglLauncher.launch(options, factory);
-        }
-        else
-        {
-            AwtLauncher.launch(options, factory);
-        }
+        DesktopLauncher.launch(Game.createOptions(), factory, arguments);
     }
 
     /**
