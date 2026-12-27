@@ -151,7 +151,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    the start of the loop. Keep platform setup in
    [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
    [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
-3. Adapt [AGENTS.md](AGENTS.md), module guidance and the five shared skills.
+3. Adapt [AGENTS.md](AGENTS.md), module guidance and the six shared skills.
    Keep the lionengine skill as copied: it is the engine's own description.
    Replace the first scene check game/src/test/resources/first-scene-check.json (see docs/game.md).
    Review the [GPL license](LICENSE) before distributing a derivative.
