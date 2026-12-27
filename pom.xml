@@ -40,17 +40,17 @@
         <dependencies>
             <dependency>
                 <groupId>com.b3dgs.lionengine</groupId>
-                <artifactId>lionengine-runtime</artifactId>
+                <artifactId>lionengine-composition</artifactId>
                 <version>${lionengine.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.b3dgs.lionengine</groupId>
-                <artifactId>lionengine-platform-api</artifactId>
+                <artifactId>lionengine-launcher-awt</artifactId>
                 <version>${lionengine.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.b3dgs.lionengine</groupId>
-                <artifactId>lionengine-render-awt</artifactId>
+                <artifactId>lionengine-launcher-lwjgl</artifactId>
                 <version>${lionengine.version}</version>
             </dependency>
             <dependency>
@@ -62,6 +62,12 @@
                 <groupId>com.b3dgs.lionengine</groupId>
                 <artifactId>lionengine-editor-swing</artifactId>
                 <version>${lionengine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.b3dgs.lionengine</groupId>
+                <artifactId>lionengine-test-support</artifactId>
+                <version>${lionengine.version}</version>
+                <scope>test</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>

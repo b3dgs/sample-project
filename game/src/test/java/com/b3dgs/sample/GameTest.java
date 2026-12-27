@@ -24,19 +24,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.runtime.LoopState;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.sample.scene.FirstScene;
 import com.b3dgs.sample.strings.Strings;
 
 /**
- * Test {@link Game}.
+ * Test {@link Game}, launched without a window as the launchers do.
  */
 final class GameTest
 {
@@ -49,45 +55,43 @@ final class GameTest
     /** Precision of a simulated time, in seconds. */
     private static final double PRECISION = 1.0E-9;
 
+    /** The simulated time, in nanoseconds. */
+    private long nanos;
+
     /**
-     * Run the first scene in a game loop on a simulated clock.
-     * 
-     * @param rate The update rate.
-     * @return The scene after {@link #RUN_SECONDS} of simulated frames.
+     * Create the test.
      */
-    private static FirstScene run(int rate)
+    GameTest()
     {
-        final long[] nanos =
-        {
-            0L
-        };
-        final FirstScene scene = new FirstScene(1, 1);
-        final GameLoop loop = new GameLoop(Game.loop(rate), () -> nanos[0], new Log(), scene::update, (a, d) ->
-        {
-            // Nothing drawn without a renderer.
-        });
-        loop.iterate();
-        final long end = Math.round(RUN_SECONDS * 1.0E9);
-        while (nanos[0] < end)
-        {
-            nanos[0] += FRAME_NANOS;
-            loop.iterate();
-        }
-        return scene;
+        super();
     }
 
     /**
      * Assert that the logic runs every whole step of the simulated time, each of the step of the rate.
      * 
      * @param rate The update rate.
+     * @return The steps run.
      */
-    private static void assertRate(int rate)
+    private long assertRate(int rate)
     {
-        final LoopConfig config = Game.loop(rate);
-        final FirstScene scene = run(rate);
+        final LaunchOptions options = Game.createOptions().withUpdateRate(rate);
+        final HeadlessPlatform platform = new HeadlessPlatform(options.size().width(), options.size().height());
+        try (GameLaunch launch = new GameLaunch(options, platform, new RecordingBackend(), () -> nanos))
+        {
+            final FirstScene scene = new FirstScene(launch.getContext());
+            launch.start(context -> scene);
+            platform.iterate();
+            final long end = nanos + Math.round(RUN_SECONDS * 1.0E9);
+            while (nanos < end)
+            {
+                nanos += FRAME_NANOS;
+                platform.iterate();
+            }
 
-        assertEquals(Math.round(RUN_SECONDS * 1.0E9) / config.stepNanos(), scene.getSteps());
-        assertEquals(scene.getSteps() * config.stepSeconds(), scene.getTime(), PRECISION);
+            assertEquals(Math.round(RUN_SECONDS * 1.0E9) / options.loop().stepNanos(), scene.getSteps());
+            assertEquals(scene.getSteps() * options.loop().stepSeconds(), scene.getTime(), PRECISION);
+            return scene.getSteps();
+        }
     }
 
     /**
@@ -112,7 +116,7 @@ final class GameTest
     @Test
     void testDisplay()
     {
-        final DisplayRequest request = Game.display();
+        final DisplayRequest request = Game.createOptions().display();
 
         assertEquals(ScreenMode.FULL_WINDOW, request.screenMode());
         assertNull(request.displayMode());
@@ -121,17 +125,50 @@ final class GameTest
     }
 
     /**
+     * Test that the title is the one of the strings, and that the options hold the resources of the game.
+     */
+    @Test
+    void testTitleAndResources()
+    {
+        final LaunchOptions options = Game.createOptions();
+
+        assertEquals(Strings.load(Game.createResources(), Locale.getDefault().getLanguage()).get(Strings.TITLE),
+                     options.title());
+        assertTrue(options.shaders().exists(Strings.key(Strings.REFERENCE)));
+    }
+
+    /**
      * Test that the loop of the game updates at {@link Game#RATE} with the engine defaults otherwise.
      */
     @Test
     void testLoop()
     {
-        final LoopConfig config = Game.loop(Game.RATE);
+        assertEquals(LoopConfig.DEFAULT.withUpdateRate(Game.RATE), Game.createOptions().loop());
+    }
 
-        assertEquals(Game.RATE, config.updateRate());
-        assertEquals(LoopConfig.DEFAULT.lagCapSeconds(), config.lagCapSeconds());
-        assertEquals(LoopConfig.DEFAULT.inboxCapacity(), config.inboxCapacity());
-        assertEquals(LoopConfig.DEFAULT.maxFrameRate(), config.maxFrameRate());
+    /**
+     * Test that the launched game presents its first scene, an empty frame, until its window is closed.
+     */
+    @Test
+    void testLaunchUntilClosed()
+    {
+        final LaunchOptions options = Game.createOptions();
+        final HeadlessPlatform platform = new HeadlessPlatform(options.size().width(), options.size().height());
+        final RecordingBackend renderer = new RecordingBackend();
+        try (GameLaunch launch = new GameLaunch(options, platform, renderer, () -> nanos))
+        {
+            launch.start(Game::create);
+            platform.iterate();
+
+            assertEquals(1, renderer.getFrameCount());
+            assertEquals(List.of(), renderer.getLastFrame());
+            assertTrue(launch.getContext().getWiring().getLoop().isRunning());
+
+            platform.post(PlatformEvent.Kind.CLOSE_REQUESTED);
+            platform.iterate();
+
+            assertEquals(LoopState.STOPPED, launch.getContext().getWiring().getLoop().getState());
+        }
     }
 
     /**
@@ -140,7 +177,7 @@ final class GameTest
     @Test
     void testLogicAtGameRate()
     {
-        assertRate(Game.RATE);
+        assertTrue(assertRate(Game.RATE) > 0);
     }
 
     /**
@@ -149,8 +186,7 @@ final class GameTest
     @Test
     void testLogicAtFifty()
     {
-        assertRate(SLOW_RATE);
-        assertEquals(Math.round(RUN_SECONDS * SLOW_RATE), run(SLOW_RATE).getSteps());
+        assertEquals(Math.round(RUN_SECONDS * SLOW_RATE), assertRate(SLOW_RATE));
     }
 
     /**

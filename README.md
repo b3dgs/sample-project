@@ -10,11 +10,13 @@
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=tests)
 
-One Java 21 game loop, two launchers. The initial scene is a **black screen**
-at the current display resolution. Desktop opens a borderless AWT window on
-the primary monitor. Use the system close shortcut to quit. Android uses
-OpenGL ES 2 and the current activity bounds, hides system bars and handles
-pause and resume through LionEngine.
+One Java 21 game, two launchers. The initial scene is a **black screen**
+at the current display resolution. Desktop opens a borderless window on
+the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
+(the log says why). Use the system close shortcut to quit. Android uses
+OpenGL ES 2 in the activity window, hides system bars and handles
+pause and resume. The launchers of LionEngine do this on both: they create
+the window, the renderer, the input devices, the sound output and the saves.
 
 ## Quick start
 
@@ -37,6 +39,10 @@ python3 -I scripts/check-assets.py   # checks the game assets
 python3 -I scripts/check-sonar.py    # SonarCloud check before the first push of a pull request (AGENTS.md)
 ```
 
+The JAR holds the natives of every desktop system. On a Java 24 or later runtime, the options
+`--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` before `-jar` remove
+the warnings of the JDK about LWJGL. On macOS, OpenGL needs `-XstartOnFirstThread`: the window is an AWT one without it.
+
 [scripts/setup-session.sh](scripts/setup-session.sh) is the SessionStart hook of cloud sessions: it prepares the JDK, the proxy and the pinned engine.
 
 Once the engine publishes its snapshots, the same build resolves them from
@@ -49,7 +55,7 @@ Central's snapshot repository and the install step becomes optional.
 | [pom.xml](pom.xml) | Maven aggregator, child of [b3dgs-parent](https://github.com/b3dgs/b3dgs-parent) |
 | [.mvn/maven.config](.mvn/maven.config) | Maven options of every run: 8 tries of a download instead of 3, Maven Central answering 429 to the CI at times (`aether.connector.http.retryHandler.count` is the name Maven 3.9 reads, `aether.transport.http.retryHandler.count` the one of Maven 4) |
 | [game](game) | `sample-game`: shared game logic and its headless tests, in several packages ([docs/game.md](docs/game.md#packages)) |
-| [desktop](desktop) | `sample-desktop`: AWT launcher, its display test and the executable JAR |
+| [desktop](desktop) | `sample-desktop`: OpenGL launcher with AWT as its fallback, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
 | [editor](editor) | `sample-editor`: editor launcher of the game data (window, `validate`, `serve`, `playtest`...), never shipped |
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
@@ -83,8 +89,8 @@ build compares every file with the engine it installs.
 Install Android SDK Platform 37.2, Build Tools 36.0.0 and platform-tools.
 Set ANDROID_HOME or use android/local.properties. Connect an API 26+ device
 or emulator. The engine's Java modules come from the local Maven repository
-as above. Its Android platform frontend is a source module of the engine's
-Gradle build, so the checkout made by `scripts/install-engine.sh` is needed as well. Only the frontend Java and
+as above. Its Android launcher, platform, input and audio are source modules of the engine's
+Gradle build, so the checkout made by `scripts/install-engine.sh` is needed as well. Only their Java and the
 icon resources are imported. The game has no network or storage permissions.
 
 ```sh
@@ -100,7 +106,8 @@ to change the checkout.
 
 The first scene check is [first-scene-check.json](game/src/test/resources/first-scene-check.json).
 - Run `xvfb-run -a mvn -DscreenTest=true verify` on Linux.
-  This checks window bounds, every pixel and shutdown on an isolated screen.
+  This checks the size of the frame, every pixel of the screen and shutdown on an isolated screen,
+  with OpenGL (skipped where it cannot start) and with AWT.
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
   `python3 scripts/check-android.py` after assembling. It installs the APK
   and checks the focused display on launch and after returning from Home.
@@ -146,9 +153,9 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    game is not of the same author.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
    [FirstScene.java](game/src/main/java/com/b3dgs/sample/scene/FirstScene.java) to update state
-   and draw, and increase its command capacity as needed;
-   [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate and
-   the start of the loop. Keep platform setup in
+   and draw; [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate, the
+   options of the launch and the first scene ([docs/game.md](docs/game.md#launch)). Keep what only
+   one platform needs in
    [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
    [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the six shared skills.
@@ -159,8 +166,8 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 ## Optional workflows
 
 The macOS capture and desktop startup benchmark are manual diagnostics.
-The benchmark measures time until AWT reports a visible window, sampled at
-100 ms intervals. The documentation site and agent decision packet workflows
+The benchmark measures time until the first scene covers the screen, with OpenGL
+and with AWT, sampled at 100 ms intervals. The documentation site and agent decision packet workflows
 produce review artifacts without publishing a site or posting to an issue.
 
 Branch updates and merges are manual, restricted to same-repository

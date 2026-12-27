@@ -16,19 +16,19 @@
  */
 package com.b3dgs.sample.scene;
 
-import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.platform.LogicalSize;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * The initial scene: its state changes only in {@link #update(double)}, at the fixed rate of the game, and
- * {@link #render()} reads it. Replace its content with the first scene of the game.
+ * {@link #render(double, double)} reads it. Replace its content with the first scene of the game.
  */
-public final class FirstScene
+public final class FirstScene implements Scene
 {
-    /** Maximum number of drawing commands in a frame. */
-    private static final int COMMAND_CAPACITY = 1;
-
-    /** The frame, filled again at each rendering. */
-    private final CommandBuffer frame;
+    /** The platform, whose surface gives the size of the frame. */
+    private final Platform platform;
     /** Number of update steps since the start. */
     private long steps;
     /** Simulated time since the start, in seconds. */
@@ -37,13 +37,21 @@ public final class FirstScene
     /**
      * Create the scene in its initial state.
      * 
-     * @param width The logical width of the frame, in pixels.
-     * @param height The logical height of the frame, in pixels.
+     * @param context What the launcher gives the game.
      */
-    public FirstScene(int width, int height)
+    public FirstScene(GameContext context)
     {
         super();
-        frame = new CommandBuffer(width, height, COMMAND_CAPACITY);
+        platform = context.getPlatform();
+    }
+
+    /**
+     * Enter the scene: the frame takes the size of the surface, one pixel of the frame per pixel of the display.
+     */
+    @Override
+    public void enter()
+    {
+        platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
     }
 
     /**
@@ -51,6 +59,7 @@ public final class FirstScene
      * 
      * @param stepSeconds The duration of the step, in seconds.
      */
+    @Override
     public void update(double stepSeconds)
     {
         steps++;
@@ -58,14 +67,25 @@ public final class FirstScene
     }
 
     /**
-     * Fill the frame with the drawing commands of the current state.
+     * Draw the current state: nothing, every renderer clears an empty frame to opaque black. To draw, add commands to
+     * those of the context ({@code context.getWiring().getCommands()}), cleared before this call and presented after.
      * 
-     * @return The frame to present. Both backends clear an empty frame to opaque black.
+     * @param alpha The share of a step elapsed since the last update, from 0 to 1.
+     * @param unscaledDeltaSeconds The real time since the previous frame, in seconds.
      */
-    public CommandBuffer render()
+    @Override
+    public void render(double alpha, double unscaledDeltaSeconds)
     {
-        frame.clear();
-        return frame;
+        // The initial scene is a black screen.
+    }
+
+    /**
+     * Leave the scene: release here what {@link #enter()} loads.
+     */
+    @Override
+    public void exit()
+    {
+        // The initial scene holds no resource.
     }
 
     /**

@@ -17,23 +17,42 @@
 package com.b3dgs.sample.scene;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.sample.Game;
 
 /**
  * Test {@link FirstScene}.
  */
 final class FirstSceneTest
 {
-    /** Width of the test frame. */
-    private static final int WIDTH = 320;
-    /** Height of the test frame. */
-    private static final int HEIGHT = 240;
+    /** Width of the display. */
+    private static final int WIDTH = 1280;
+    /** Height of the display. */
+    private static final int HEIGHT = 800;
     /** Duration of a step, in seconds. */
     private static final double STEP = 0.5;
+
+    /** The platform, created with a frame smaller than its display. */
+    private final HeadlessPlatform platform = new HeadlessPlatform(WIDTH / 2, HEIGHT / 2);
+    /** The renderer. */
+    private final RecordingBackend renderer = new RecordingBackend();
+    /** The launch of the scene. */
+    private final GameLaunch launch = new GameLaunch(Game.createOptions(), platform, renderer, () -> 0L);
+    /** The scene. */
+    private final FirstScene scene = new FirstScene(launch.getContext());
+
+    /**
+     * Create the test.
+     */
+    FirstSceneTest()
+    {
+        super();
+    }
 
     /**
      * Test that each update advances the steps and the simulated time.
@@ -41,7 +60,6 @@ final class FirstSceneTest
     @Test
     void testUpdate()
     {
-        final FirstScene scene = new FirstScene(WIDTH, HEIGHT);
         assertEquals(0L, scene.getSteps());
 
         scene.update(STEP);
@@ -52,15 +70,19 @@ final class FirstSceneTest
     }
 
     /**
-     * Test that the initial scene draws an empty frame, the same frame each time.
+     * Test that the frame has the size of the display, and that the initial scene draws nothing in it.
      */
     @Test
-    void testRender()
+    void testFrame()
     {
-        final FirstScene scene = new FirstScene(WIDTH, HEIGHT);
-        final CommandBuffer frame = scene.render();
+        launch.start(context -> scene);
+        platform.resize(WIDTH, HEIGHT);
+        platform.iterate();
+        platform.iterate();
 
-        assertEquals(0, frame.size());
-        assertSame(frame, scene.render());
+        assertEquals(WIDTH, platform.getLogicalWidth());
+        assertEquals(HEIGHT, platform.getLogicalHeight());
+        assertEquals(0, renderer.getLastFrame().size());
+        launch.close();
     }
 }

@@ -16,23 +16,18 @@
  */
 package com.b3dgs.sample.android;
 
-import android.app.Activity;
-import android.graphics.Rect;
-import android.os.Build;
-import android.os.Bundle;
-import android.util.DisplayMetrics;
-
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
-import com.b3dgs.lionengine.platform.android.AndroidPlatform;
-import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.sample.Game;
 
 /**
- * Android launcher. The platform installs the GL view and observes the activity lifecycle events.
+ * Android launcher. The activity of the engine creates the GL view, the devices, the sound output and the saves,
+ * follows the lifecycle and releases everything when it is destroyed.
  */
-public final class GameActivity extends Activity
+public final class GameActivity extends com.b3dgs.lionengine.launcher.android.GameActivity
 {
     /**
      * Create the activity.
@@ -43,34 +38,14 @@ public final class GameActivity extends Activity
     }
 
     @Override
-    protected void onCreate(Bundle state)
+    protected LaunchOptions createOptions()
     {
-        super.onCreate(state);
-
-        final Log log = new Log(new AndroidLogSink());
-        final Rect bounds = getWindowBounds();
-        final AndroidPlatform platform = new AndroidPlatform(this,
-                                                             bounds.width(),
-                                                             bounds.height(),
-                                                             Game.display(),
-                                                             log.getSink());
-        Game.start(platform, new GlRenderBackend(platform, new Resources()), log);
+        return Game.createOptions().withLog(new Log(new AndroidLogSink()));
     }
 
-    /**
-     * Get the bounds of the activity window, system bars included.
-     * 
-     * @return The window bounds in pixels.
-     */
-    @SuppressWarnings("deprecation")
-    private Rect getWindowBounds()
+    @Override
+    public Scene create(GameContext context)
     {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-        {
-            return getWindowManager().getCurrentWindowMetrics().getBounds();
-        }
-        final DisplayMetrics metrics = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
-        return new Rect(0, 0, metrics.widthPixels, metrics.heightPixels);
+        return Game.create(context);
     }
 }

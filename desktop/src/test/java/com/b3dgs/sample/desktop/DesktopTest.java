@@ -23,15 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.EventQueue;
-import java.awt.Frame;
 import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.Robot;
-import java.awt.event.WindowEvent;
+import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,12 +50,22 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.awt.AwtPlatform;
+import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
+import com.b3dgs.sample.Game;
 
 /**
  * Test {@link Desktop}.
  */
 final class DesktopTest
 {
+    /** The property that runs the tests which need a display. */
+    private static final String SCREEN_TEST = "screenTest";
+    /** Most captures of the screen while the window opens. */
+    private static final int ATTEMPTS = 100;
     /** The first scene check, shared with the Android check: game/src/test/resources. */
     private static final String FIRST_SCENE_CHECK = "/first-scene-check.json";
     /** The optional aspect of the frame in a check. */
@@ -132,71 +143,110 @@ final class DesktopTest
     }
 
     /**
-     * Test that the launcher covers the screen with its first scene until its window is closed.
+     * Test that the window drawn with OpenGL covers the screen with the first scene until the game ends.
      * 
      * @throws Exception If the display cannot be observed.
      */
     @Test
-    @EnabledIfSystemProperty(named = "screenTest", matches = "true")
-    void testCoversScreenWithFirstSceneUntilClosed() throws Exception
+    @EnabledIfSystemProperty(named = SCREEN_TEST, matches = "true")
+    void testCoversScreenWithOpenGl() throws Exception
+    {
+        assumeTrue(LwjglPlatform.isAvailable(new Log().getSink()), "No OpenGL here");
+
+        assertInstanceOf(LwjglPlatform.class, assertCoversScreen(true));
+    }
+
+    /**
+     * Test that the window of the fallback, drawn by AWT, covers the screen with the first scene until the game ends.
+     * 
+     * @throws Exception If the display cannot be observed.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = SCREEN_TEST, matches = "true")
+    void testCoversScreenWithAwt() throws Exception
+    {
+        assertInstanceOf(AwtPlatform.class, assertCoversScreen(false));
+    }
+
+    /**
+     * Launch the game over a white screen, assert that its first scene covers it, then stop the game.
+     * 
+     * @param openGl {@code true} to draw with OpenGL, {@code false} with AWT.
+     * @return The platform the game had.
+     * @throws Exception If the display cannot be observed.
+     */
+    private static Platform assertCoversScreen(boolean openGl) throws Exception
     {
         final Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
                                                     .getDefaultScreenDevice()
                                                     .getDefaultConfiguration()
                                                     .getBounds();
+        final Robot robot = new Robot();
+        final Window backdrop = new Window(null);
+        EventQueue.invokeAndWait(() ->
+        {
+            backdrop.setBackground(Color.WHITE);
+            backdrop.setBounds(screen);
+            backdrop.setVisible(true);
+        });
         final AtomicReference<Throwable> error = new AtomicReference<>();
-        final Thread game = new Thread(() -> Desktop.main(new String[0]));
+        final AtomicReference<GameContext> given = new AtomicReference<>();
+        final Thread game = new Thread(() -> Desktop.launch(Game.createOptions(), context ->
+        {
+            given.set(context);
+            return Game.create(context);
+        }, openGl));
         game.setUncaughtExceptionHandler((thread, failure) -> error.set(failure));
-        final long start = System.nanoTime();
-        game.start();
-
-        final Frame frame = awaitVisibleFrame(game);
-        assertNotNull(frame, () -> "No game window, launcher error " + error.get());
-        System.out.println("Desktop startup to visible frame (ms) "
-                           + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
         try
         {
-            final Robot robot = new Robot();
-            robot.delay(1000);
+            assertFalse(awaitFirstScene(robot, screen, 1).isEmpty(), "The screen is not white before the launch");
+            final long start = System.nanoTime();
+            game.start();
 
+            assertEquals(List.of(), awaitFirstScene(robot, screen, ATTEMPTS), () -> "Launcher error " + error.get());
+            System.out.println("Desktop startup to the first scene, " + (openGl ? "OpenGL" : "AWT") + " (ms) "
+                               + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
             assertTrue(game.isAlive());
-            assertEquals(screen, frame.getBounds());
-            assertEquals(List.of(), findFailures(readCheck(), robot.createScreenCapture(screen)));
         }
         finally
         {
-            EventQueue.invokeAndWait(() -> frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING)));
+            if (given.get() != null)
+            {
+                given.get().getWiring().stop();
+            }
             game.join(TimeUnit.SECONDS.toMillis(10));
+            EventQueue.invokeAndWait(backdrop::dispose);
         }
         assertFalse(game.isAlive());
         assertNull(error.get());
+        final Platform platform = given.get().getPlatform();
+        assertEquals(screen.getSize(), new Dimension(platform.getLogicalWidth(), platform.getLogicalHeight()));
+        return platform;
     }
 
     /**
-     * Wait for the game window to be visible.
+     * Capture the screen until it passes the first scene check, every 100 milliseconds.
      * 
-     * @param game The game thread.
-     * @return The visible frame, <code>null</code> if none after the delay or if the game stopped.
-     * @throws Exception If the wait is interrupted.
+     * @param robot The robot of the captures.
+     * @param screen The bounds of the screen.
+     * @param attempts The most captures.
+     * @return The failures of the last capture, none once the check passes.
+     * @throws IOException If the check cannot be read.
      */
-    private static Frame awaitVisibleFrame(Thread game) throws Exception
+    private static List<String> awaitFirstScene(Robot robot, Rectangle screen, int attempts) throws IOException
     {
-        final AtomicReference<Frame> window = new AtomicReference<>();
-        for (int attempt = 0; attempt < 100 && game.isAlive() && window.get() == null; attempt++)
+        final Configuration check = readCheck();
+        List<String> failures = List.of();
+        for (int attempt = 0; attempt < attempts; attempt++)
         {
-            game.join(100);
-            EventQueue.invokeAndWait(() ->
+            robot.delay(100);
+            failures = findFailures(check, robot.createScreenCapture(screen));
+            if (failures.isEmpty())
             {
-                for (final Frame frame : Frame.getFrames())
-                {
-                    if (frame.isShowing())
-                    {
-                        window.set(frame);
-                    }
-                }
-            });
+                break;
+            }
         }
-        return window.get();
+        return failures;
     }
 
     /**
