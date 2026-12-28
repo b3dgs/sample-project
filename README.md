@@ -108,7 +108,9 @@ to change the checkout.
 ## Desktop packages
 
 [package-desktop.py](scripts/package-desktop.py) makes, for the system and the architecture of the machine that
-runs it, the application with its own Java runtime, and with `--installer` its installer:
+runs it, the application with its own Java runtime, and with `--installer` its installer. The runtime is the one of the
+JDK of the `PATH`, with only the modules the game uses. Use a JDK 25, as the build workflow does: the game stays compiled
+for Java 21, and the launcher gives LWJGL the options such a runtime needs, so that the JDK prints no warning.
 
 ```sh
 python3 -I scripts/package-desktop.py --name "<Name>" --jar desktop/target/sample.jar --installer
@@ -146,7 +148,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
   pull requests from forks): a failed quality gate fails the build. The **long** build
   adds JDK 25 on Linux, Windows with JDK 21, the screen test, Android lint and the
   emulator check, and packages the Windows and Linux applications with their own
-  Java runtime and their installers ([Desktop packages](#desktop-packages)) and the Android APK
+  minimal Java 25 runtime and their installers ([Desktop packages](#desktop-packages)) and the Android APK
   and bundle (the debug APK is for testing only), in the jobs that built them;
   [check-apk.py](scripts/check-apk.py) refuses a package that holds a file that is
   not shipped. Once the game has generators of its assets with tests

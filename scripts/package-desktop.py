@@ -15,7 +15,8 @@ Nothing is signed: Windows SmartScreen and macOS Gatekeeper ask the player to co
 The version is the one of pom.xml without -SNAPSHOT (jpackage wants numbers: 1.0.0, the first one not 0 on macOS). The
 icon is desktop/src/main/package/icon.ico (Windows), icon.png (Linux) or icon.icns (macOS) when the game has one, the one
 of jpackage otherwise.
-The Java runtime of the application is the one of the JDK that runs jpackage. When the JAR holds LWJGL:
+The Java runtime of the application is the one of the JDK of the PATH, 25 in the build workflow, linked by jlink with
+only the modules jdeps finds in the JAR, and the locale data of the languages of the game. When the JAR holds LWJGL:
 - on Java 24 or later, the application starts with the options the engine gives its own packages for such a runtime
   (scripts/package-showcase.sh of the engine): the JNI bindings of LWJGL as Java 21 reads them, and no warning of the JDK
   about JNI and sun.misc.Unsafe. A Java 21 runtime needs none, and would refuse the last one;
@@ -46,6 +47,12 @@ LWJGL = "org/lwjgl/"
 LWJGL_OPTIONS = ("-Djdk.util.jar.version=21", "--enable-native-access=ALL-UNNAMED",
                  "--sun-misc-unsafe-memory-access=allow")
 FIRST_THREAD = "-XstartOnFirstThread"
+# The runtime: the class files read as Java 21 loads them, the module jdeps cannot find (locale data is a service), and
+# what jlink leaves out. The languages are those of the strings files of the game.
+JAR_RELEASE = "21"
+LOCALE_MODULE = "jdk.localedata"
+JLINK_OPTIONS = ("--strip-native-commands --strip-debug --no-man-pages --no-header-files "
+                 "--include-locales=en,fr,es,de,pt,it")
 PACKAGE = "desktop/src/main/package"
 POM = "{http://maven.apache.org/POM/4.0.0}"
 
@@ -85,16 +92,33 @@ def awt_launcher(name, options):
     return f"arguments=--awt\njava-options={' '.join([*kept, f'-Dapple.awt.application.name={name}'])}\n"
 
 
+def runtime_modules(text):
+    """Return the modules of the runtime from the output of jdeps, whose last line lists them after its warnings."""
+    lines = text.strip().splitlines()
+    if not lines or not re.fullmatch(r"[a-z][\w.]*(,[a-z][\w.]*)*", lines[-1].strip()):
+        raise ValueError(f"No list of modules from jdeps: {text!r}")
+    return f"{lines[-1].strip()},{LOCALE_MODULE}"
+
+
+def jar_modules(jar):
+    """Return the modules of the runtime of a JAR."""
+    return runtime_modules(subprocess.run(
+        ["jdeps", "--multi-release", JAR_RELEASE, "--ignore-missing-deps", "--print-module-deps", str(jar)],
+        capture_output=True, text=True, check=True).stdout)
+
+
 def jpackage_command(root, system, name, jar, version, input_folder, dest, vendor=None, options=(),
-                     awt=None):
+                     awt=None, modules=None):
     """Return the jpackage command for a system ("Windows", "Linux" or "Darwin"); awt is the properties file of the
-    second launcher, if any."""
+    second launcher, if any, and modules the ones of its Java runtime, all of them by default."""
     if system not in ICONS:
         raise ValueError(f"Not packaged on {system}")
     if system == "Darwin" and version.split(".")[0] == "0":
         raise ValueError(f"The version {version} starts with 0, which macOS refuses")
     command = ["jpackage", "--type", "app-image", "--input", str(input_folder), "--main-jar", Path(jar).name,
                "--name", name, "--app-version", version, "--description", name, "--dest", str(dest)]
+    if modules:
+        command += ["--add-modules", modules, "--jlink-options", JLINK_OPTIONS]
     icon = Path(root) / PACKAGE / ICONS[system]
     if icon.is_file():
         command += ["--icon", str(icon)]
@@ -165,8 +189,8 @@ def main(root, name, jar, dest, vendor=None, install=False):
         if FIRST_THREAD in options:
             awt = Path(folder) / "awt.properties"
             awt.write_text(awt_launcher(name, options), encoding="utf-8")
-        subprocess.run(jpackage_command(root, system, name, jar, version, input_folder, dest, vendor, options, awt),
-                       check=True)
+        subprocess.run(jpackage_command(root, system, name, jar, version, input_folder, dest, vendor, options, awt,
+                                        jar_modules(jar)), check=True)
     image = dest / (f"{name}.app" if system == "Darwin" else name)
     paths = [archive(image, name, system)]
     if install:
