@@ -105,6 +105,26 @@ adb shell am start -n com.b3dgs.sample/.android.GameActivity
 Use android/gradlew.bat on Windows. Set `-PengineDir=/absolute/path/to/lionengine`
 to change the checkout.
 
+## Desktop packages
+
+[package-desktop.py](scripts/package-desktop.py) makes, for the system and the architecture of the machine that
+runs it, the application with its own Java runtime, and with `--installer` its installer:
+
+```sh
+python3 -I scripts/package-desktop.py --name "<Name>" --jar desktop/target/sample.jar --installer
+```
+
+| System | Application | Installer | The installer needs on the build machine |
+|---|---|---|---|
+| Windows | `<Name>-Windows.zip` | `<Name>-Windows.msi`, for the current user, with menu and desktop shortcuts | [WiX Toolset](https://github.com/wixtoolset/wix3) 3 |
+| Linux | `<Name>-Linux.tar.gz` | `<Name>-Linux.deb`, for the distribution release that made it or a later one | `dpkg-deb` and `fakeroot` |
+| macOS | `<Name>-macOS.tar.gz` | `<Name>-macOS.dmg` | nothing |
+
+Nothing is signed: Windows SmartScreen and macOS Gatekeeper ask the player to confirm the first start. Signing needs a
+certificate of the publisher, and for macOS an Apple developer account. On macOS the application starts with OpenGL; its
+second launcher, `<Name>.app/Contents/MacOS/<Name>-AWT`, starts without it. macOS refuses a version that starts with 0.
+[check-installer.py](scripts/check-installer.py) installs the package, starts the game and uninstalls it, as the long build does.
+
 ## Verify the initial scene
 
 The first scene check is [first-scene-check.json](game/src/test/resources/first-scene-check.json).
@@ -126,7 +146,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
   pull requests from forks): a failed quality gate fails the build. The **long** build
   adds JDK 25 on Linux, Windows with JDK 21, the screen test, Android lint and the
   emulator check, and packages the Windows and Linux applications with their own
-  Java runtime ([package-desktop.py](scripts/package-desktop.py)) and the Android APK
+  Java runtime and their installers ([Desktop packages](#desktop-packages)) and the Android APK
   and bundle (the debug APK is for testing only), in the jobs that built them;
   [check-apk.py](scripts/check-apk.py) refuses a package that holds a file that is
   not shipped. Once the game has generators of its assets with tests
@@ -135,7 +155,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
   test the job is skipped. The long build runs when a path of
   [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull
   request has the label `full-build`, by hand, for a tag, and daily when main
-  changed more than documents since the last long build. macOS is on demand only: run the build
+  changed more than documents since the last long build. macOS, with its application and its disk image, is on demand only: run the build
   workflow by hand with the `macos` input now and then, for example before a
   release (its hosted runners are often unavailable). The `required` check passes when the
   planned build passed. Require the checks `required` and `docs` on main; the packaging of the
@@ -149,7 +169,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    ID and root project, manifest label, strings title, workflows, badges and the SonarCloud
    organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
    repository). Add the icons by hand, the template has none: `desktop/src/main/package/icon.png`
-   (Linux) and `icon.ico` (Windows) for the desktop application, each with its provenance entry,
+   (Linux), `icon.ico` (Windows) and `icon.icns` (macOS) for the desktop application, each with its provenance entry,
    and Android resources named by `android:icon` of the manifest, which names the icon of the
    engine until then.
    Change by hand too the vendor of the desktop packages, `--vendor` in
@@ -170,7 +190,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 
 ## Optional workflows
 
-The macOS capture and desktop startup benchmark are manual diagnostics.
+The macOS capture, with the macOS package and disk image, and the desktop startup benchmark are manual diagnostics.
 The benchmark measures time until the first scene covers the screen, with OpenGL
 and with AWT, sampled at 100 ms intervals. The documentation site and agent decision packet workflows
 produce review artifacts without publishing a site or posting to an issue.
