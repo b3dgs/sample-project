@@ -186,7 +186,8 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the six shared skills.
    Keep the lionengine skill as copied: it is the engine's own description.
    Replace the first scene check game/src/test/resources/first-scene-check.json (see docs/game.md).
-   Review the [GPL license](LICENSE) before distributing a derivative.
+   Review the [GPL license](LICENSE) before distributing a derivative. An
+   [additional permission](LICENSE-EXCEPTION.md) covers an application store such as the App Store, for a game whose source is public.
 
 ## Optional workflows
 
