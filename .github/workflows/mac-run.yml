@@ -1,10 +1,18 @@
 name: mac-run
-on: workflow_dispatch
+# By hand: the build, a screenshot of the game, then the package and the disk image, whose game is started
+# (scripts/check-installer.py). GitHub often has no Apple silicon runner; an Intel label (macos-15-intel) is a fallback.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label (macos-latest is Apple silicon, macos-15-intel is Intel)
+        required: true
+        default: macos-latest
 permissions:
   contents: read
 jobs:
   launch:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -25,3 +33,11 @@ jobs:
         with:
           name: mac-screen
           path: sample.png
+      - run: python3 -I scripts/package-desktop.py --name Sample --jar desktop/target/sample.jar --vendor "Byron 3D Games Studio" --installer
+      - run: python3 -I scripts/check-installer.py --name Sample
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Sample-macOS
+          path: Sample-macOS.*
+          if-no-files-found: error
+          retention-days: 7

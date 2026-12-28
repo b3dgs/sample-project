@@ -190,7 +190,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 
 ## Optional workflows
 
-The macOS capture and desktop startup benchmark are manual diagnostics.
+The macOS capture, with the macOS package and disk image, and the desktop startup benchmark are manual diagnostics.
 The benchmark measures time until the first scene covers the screen, with OpenGL
 and with AWT, sampled at 100 ms intervals. The documentation site and agent decision packet workflows
 produce review artifacts without publishing a site or posting to an issue.
