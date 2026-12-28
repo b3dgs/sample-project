@@ -108,7 +108,7 @@ In this order; each step passes before the next. Push once, when all pass.
 - [ ] 3. `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-assets.py --require-editor`, and for a change
   of a script its test (`python3 -I scripts/test_<name>.py`); `python3 -I scripts/test_rename_project.py` when a file
   that carries the name, the package or the title of the project was added or changed.
-- [ ] 4. Commit: a Conventional Commit in English (`fix(game): ...`), signed, with the attribution lines of the session.
+- [ ] 4. Commit: `fix(game): ...`, signed, as AGENTS.md says in "Commits and pull requests".
 - [ ] 5. `python3 -I scripts/check-sonar.py` on the commit (several minutes, in the background): it runs the whole
   `mvn -B verify`, then the analysis. A failed build is told on its last line: fix the tree first. Fix what it
   reports, amend, run it again until it prints no issue beyond those of main. It refuses uncommitted files.
