@@ -5,7 +5,8 @@
 The first playable frame is entirely opaque black. There is no HUD, audio,
 input binding or simulation yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
-activity window, hides system bars and resumes after backgrounding.
+activity window, hides system bars and resumes after backgrounding. iOS fills its
+window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
 [FirstScene](../game/src/main/java/com/b3dgs/sample/scene/FirstScene.java): it counts
@@ -30,7 +31,11 @@ saves, which then stay in memory: a game that saves adds
 `withStorage("<name>")` to the options.
 Desktop starts with the `DesktopLauncher` of the engine, which draws with OpenGL
 where it is available and with AWT otherwise; the argument `--awt` of the JAR
-takes AWT. Android extends the `GameActivity` of the engine. `GameTest` launches the game without a window, with `GameLaunch`
+takes AWT. Android extends the `GameActivity` of the engine, and iOS its `GameApplication`. A web page starts with the
+`WebLauncher` of the engine: it has no class path, so its launcher gives `Game.createOptions(resources)` the files
+beside the page, and asks for no full screen, which stays with the browser. The engine sets the language of the browser
+once the options are made: the title of the page is the English one, and the texts a scene loads are in the language of
+the player. `GameTest` launches the game without a window, with `GameLaunch`
 on the headless platform of `lionengine-test-support`.
 
 ## Packages
@@ -50,7 +55,7 @@ Add a package for each new subject (for example `world`, `view`, `input`,
 are in the folder of the root package (`Game.RESOURCES`), the strings files in
 its folder `strings/`.
 The other modules have one or two classes and one package each, `desktop`,
-`editor` and `android`: split one by the same rule when it grows, for example
+`editor`, `android`, `ios` and `web`: split one by the same rule when it grows, for example
 the playtest hooks of `editor` from its actions and trait factories.
 
 ## Update rate
@@ -77,10 +82,12 @@ the one acceptance check of the first frame, version 2, named `black-screen`:
   scene that must not stay black lowers `most`).
 
 The desktop screen test (`-DscreenTest=true`) and
-[check-android.py](../scripts/check-android.py) both read it. To replace it,
+[check-android.py](../scripts/check-android.py) read it, and
+[check-web.py](../scripts/check-web.py) and [check-ios.py](../scripts/check-ios.py) read it with the code of the
+second. On iOS, the home indicator the system draws over the frame may hide 0.3 % of a region. To replace it,
 give the new scene a name, a description, its aspect when it has one, and the
 regions that tell it from a wrong frame. A check these fields cannot express
-changes both readers, and their tests: `DesktopTest` and
+changes the two readers, and their tests: `DesktopTest` and
 [test_check_android.py](../scripts/test_check_android.py).
 
 ## Strings
@@ -88,7 +95,7 @@ changes both readers, and their tests: `DesktopTest` and
 One strings file per language (`en`, `fr`, `es`, `de`, `pt`, `it`) in
 `game/src/main/resources/<package path>/strings/`, format `lionengine.strings`,
 loaded by `Strings.load` with the engine `StringTableLoader` from the class
-path on both platforms. English is the reference and the fallback. `StringsTest`
+path, or from the files of the web page. English is the reference and the fallback. `StringsTest`
 checks identical keys and placeholders with `StringTable.findProblems`, both ways,
 and that every character is in `Strings.FONT_CHARACTERS`. The engine ships no font and no character set (the
 agent pack says so), so the character set is the game's own choice: the one the
@@ -109,9 +116,10 @@ the editor; build it first with `mvn -q -DskipTests package`. The icons of the
 desktop application, once the game has its own, live in
 `desktop/src/main/package` under the same rules.
 Provenance files and playtest scripts are development data: they are left out
-of the desktop jar (shade filters of desktop/pom.xml) and of the APK (packaging
-block of android/build.gradle.kts), and [check-apk.py](../scripts/check-apk.py)
-refuses a package that holds one.
+of the desktop jar (shade filters of desktop/pom.xml), of the APK (packaging
+block of android/build.gradle.kts), of the iOS application (resources of ios/build.gradle.kts) and of the web page
+(`webAssets` of web/build.gradle.kts), and [check-apk.py](../scripts/check-apk.py) and
+[check-web.py](../scripts/check-web.py) refuse a package or a page that holds one.
 
 ## Editor
 

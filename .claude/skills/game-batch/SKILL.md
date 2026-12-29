@@ -47,14 +47,16 @@ Android are the steps of the CI runners, the others were measured with another b
 | The screen test as the CI runs it | `xvfb-run -a mvn -B -q -DscreenTest=true verify` | as everything |
 | Data files and assets (needs the editor JAR) | `python3 -I scripts/check-assets.py` | seconds |
 | Android: compile, lint | `./android/gradlew -q -p android -PengineDir="$PWD/.engine" assembleDebug lintDebug` | 40 s, more at the first run |
+| Web: the page, then run in Chrome | `./web/gradlew -q -p web -PengineDir="$PWD/.engine" webPage` then `python3 scripts/check-web.py` | 1 minute |
+| iOS: compile, check against the class library of RoboVM | `./ios/gradlew -q -p ios -PengineDir="$PWD/.engine" iosCheck` | 1 minute |
 
 - With `-q` a successful run prints nothing. Send the output to a file of the scratchpad and read the failing lines
   only: `grep -E "ERROR|FAIL|Tests run:.*(Failures: [1-9]|Errors: [1-9])"`; checkstyle in
   `<module>/target/checkstyle-result.xml` (`grep "<error"`), tests in `<module>/target/surefire-reports/`.
 - `-o`, `-Dtest` and `-DskipTests` are for the loop. The check before a push is the whole `mvn -B verify`, no skip flag, which `scripts/check-sonar.py` runs itself.
 - Drop `-o` when an artifact is missing; the first test run of a session needs the network for the test provider.
-- `-PengineDir` is the engine checkout `install-engine.sh` made (`../lionengine` by default): the Android build
-  compiles the Android front-ends of the engine from it.
+- `-PengineDir` is the engine checkout `install-engine.sh` made (`../lionengine` by default): the Android, iOS and
+  web builds compile the front-ends of the engine from it.
 - A test that measures a time or a frame rate can fail on a busy machine: run it again alone once before reading it as
   a defect, and say so in the report.
 - To look at the game: [graphics-improvement](../graphics-improvement/SKILL.md), "Look at it".
@@ -86,9 +88,8 @@ Each line was a defect a review found in a game of this engine. Check the ones y
 - **Android.** The activity declares `android:configChanges` for everything that would otherwise restart it (a
   gamepad plugged in, the night mode, the language, a keyboard): a restart loses the game. Keep
   `android:appCategory="game"`. A change of the launch is checked on the emulator, at launch and after Home.
-- **Browser.** In a page (TeaVM 0.17.1), a removal inside an `ArrayDeque` (`removeIf`, `Iterator.remove`) skips elements
-  or reads null, and no test on a JVM shows it: use an `ArrayList` there; adding and removing at the ends is not reported
-  as affected. Remove this line once the pinned engine has the corrected class.
+- **Browser and iOS.** TeaVM and RoboVM have only a part of the JDK, and a page has no class path: a file of the game is
+  read through the `Resources` the launcher gives, never through a class loader.
 - **Texts.** Every text a player sees is a key of the six strings files, written in the same change, a value as a
   placeholder (`{0}`), never by concatenation. The test of the strings finds a missing key or placeholder.
 - **Engine first.** Before writing a helper, look in the pack: interpolation and wrap (`core`), colour mix
@@ -107,7 +108,9 @@ In this order; each step passes before the next. Push once, when all pass.
   step 5 is this one, with the analysis after it. Never run both on the same commit.
 - [ ] 2. A change of the desktop launcher or of what the first scene shows: the screen test. A change under
   `android/` or of the shared code the launcher calls: the Android build and lint, and
-  `python3 scripts/check-android.py` on the emulator when the launch or the first scene changed.
+  `python3 scripts/check-android.py` on the emulator when the launch or the first scene changed. A change
+  under `web/`, `ios/` or of `game`: the page with `python3 scripts/check-web.py`, and `iosCheck`, since TeaVM and
+  RoboVM have only a part of the JDK. A change of `ios/`: the workflow `ios.yml` started on the branch.
 - [ ] 3. `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-assets.py --require-editor`, and for a change
   of a script its test (`python3 -I scripts/test_<name>.py`); `python3 -I scripts/test_rename_project.py` when a file
   that carries the name, the package or the title of the project was added or changed.

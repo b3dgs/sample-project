@@ -16,7 +16,7 @@ engine. Do not clone or browse the engine repository to learn its API. Read one
 engine example file only when the pack names it and its notes fall short.
 Use only what the pack lists and avoid APIs from older releases. Never edit the
 pack or an engine checkout. When upgrading, change the pin in
-scripts/engine.env, and the engine version in pom.xml and android/build.gradle.kts when it
+scripts/engine.env, and the engine version in pom.xml and the build.gradle.kts of android, ios and web when it
 changes, then run `python3 -I scripts/engine-pack.py` in the same change. The build fails while the pack and the pin disagree.
 
 At the start of a task, check the pin: compare `ENGINE_REF` of scripts/engine.env with the head of the engine,
@@ -34,7 +34,7 @@ game needs and the workaround considered. Do not work around it before reporting
 ## Layout and style
 
 The Maven modules are game (shared logic), desktop (OpenGL launcher, AWT as its fallback) and editor
-(editor launcher of the game data, never shipped). The android Gradle build compiles the sources of game with its own launcher. Keep sources in
+(editor launcher of the game data, never shipped). The android, ios and web Gradle builds compile the sources of game with their own launcher, ios with RoboVM, web with TeaVM for a browser. Keep sources in
 src/main/java and tests in src/test/java of the module they belong to, each module in its
 own package tree, split by responsibility into several packages (for example scene, world, view, input, audio, save), a package-info.java in each: never one package for a whole module. The packages of the game are listed in [docs/game.md](docs/game.md#packages). A new class goes to the package of its subject; a package that mixes subjects is split in the change that adds to it. Checkstyle fails every build: write a
 Javadoc block with a summary sentence, @param, @return and @throws on each class,
@@ -51,7 +51,9 @@ header unchanged.
    SPDX license and generation tools in provenance.json. Keep player text in
    localized strings files and test matching keys and placeholders.
 4. Run Maven verification and the display check for desktop changes. Build,
-   lint and launch the APK for Android changes. Shared changes need both.
+   lint and launch the APK for Android changes. Shared changes need both, the
+   page of web/ checked in a browser (`scripts/check-web.py`) and `iosCheck` of
+   ios/; a change of ios/ is run in a simulator by the workflow ios.yml.
    Report commands, actual results, skipped checks and remaining risks.
 5. For a new game, replace the sample identity and design, then adapt the
    tests with the initial scene. Keep a headless test for each game rule.
@@ -70,7 +72,7 @@ is squash-merged, so its title becomes the commit message of main.
 
 - Type: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build` (Maven, Gradle, dependencies, scripts of the build),
   `ci` (workflows), `chore` (anything else that changes no behavior) or `revert` (the body names the commit).
-- Scope, optional: the module (`game`, `desktop`, `editor`, `android`) or the area (`agents`, `engine`); none for several.
+- Scope, optional: the module (`game`, `desktop`, `editor`, `android`, `ios`, `web`) or the area (`agents`, `engine`); none for several.
 - Description: English, imperative, lower case first letter, no final period, 72 characters at most for the whole line.
 - A change that breaks a data file or a save takes `!` before the colon and a footer `BREAKING CHANGE: <what changes>`.
 - Identifiers of requirements or decisions go in a footer `Refs:`, next to the attribution lines of the session.
@@ -85,7 +87,7 @@ Every other pull request runs the short build of [build.yml](.github/workflows/b
 main after a merge. The long build (Linux with JDK 21 and 25, Windows with JDK 21, the screen test, Android lint, emulator
 check and packages) runs when a path of [long-build-paths.txt](.github/long-build-paths.txt) changes, when the pull request
 has the label `full-build`, by hand, for a tag, and daily when main changed more than documents. macOS runs only
-when the workflow is started by hand with the `macos` input: do it now and then, before a release. Require the checks
+when the workflow is started by hand with the `macos` input: do it now and then, before a release. The iOS application runs in a simulator the same way, with [ios.yml](.github/workflows/ios.yml). Require the checks
 `required` and `docs`. Once both pass, [merge-agent-pr.yml](.github/workflows/merge-agent-pr.yml)
 squash-merges the pull request of an agent by itself (never one of someone else, of a fork or a draft). The merge then starts
 the build and the docs check of main itself, since a push of the workflow token starts no workflow.
