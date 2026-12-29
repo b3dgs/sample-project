@@ -84,7 +84,8 @@ the one acceptance check of the first frame, version 2, named `black-screen`:
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) read it, and
 [check-web.py](../scripts/check-web.py) and [check-ios.py](../scripts/check-ios.py) read it with the code of the
-second. On iOS, the home indicator the system draws over the frame may hide 0.3 % of a region. To replace it,
+second. On iOS, the camera housing and the home indicator may hide
+1.5 % of the screen, which the check leaves aside in each region. To replace it,
 give the new scene a name, a description, its aspect when it has one, and the
 regions that tell it from a wrong frame. A check these fields cannot express
 changes the two readers, and their tests: `DesktopTest` and

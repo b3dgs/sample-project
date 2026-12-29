@@ -60,14 +60,14 @@ class CheckIosTest(unittest.TestCase):
         return output.getvalue()
 
     def test_first_scene(self):
-        """The first scene passes, the home indicator over it."""
+        """The first scene passes, the camera housing and the home indicator over it."""
         self.assertIn("coverage display 1.0000", self.run_check(screen()))
-        self.assertIn("coverage display 0.9975", self.run_check(screen(50)))
+        self.assertIn("coverage display 0.9900", self.run_check(screen(200)))
 
     def test_wrong_scene(self):
         """Any other screen fails, with its coverage."""
-        with self.assertRaisesRegex(RuntimeError, "black failed.*display 0.9900"):
-            self.run_check(screen(200))
+        with self.assertRaisesRegex(RuntimeError, "black failed.*display 0.9800"):
+            self.run_check(screen(400))
 
     def test_ended_game(self):
         """A game that ended fails at once, whatever the screen shows."""

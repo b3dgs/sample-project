@@ -33,8 +33,8 @@ APPLICATIONS = ROOT / "ios" / "build" / "ios"
 OTHER_APPLICATION = "com.apple.Preferences"
 # A simulator starts slowly on a hosted Mac, and the first launch of an application is the longest.
 TRIES = 12
-# The home indicator, which iOS draws over the frame: 0.3 % of the screen at most.
-INDICATOR = 0.003
+# The share of the screen that the camera housing of the phone and the home indicator cover, wherever they are.
+COVERED = 0.015
 
 
 def simctl(*args):
@@ -61,8 +61,9 @@ def upright(image, orientations):
 
 
 def passes(shares):
-    """Tell whether each region passes, the home indicator left aside."""
-    return SCENE.passes([({**region, "coverage": region["coverage"] - INDICATOR}, share) for region, share in shares])
+    """Tell whether each region passes, what the phone covers left aside: all of it may be over one region."""
+    return SCENE.passes([({**region, "coverage": region["coverage"] - COVERED / (region["width"] * region["height"])},
+                          share) for region, share in shares])
 
 
 def launch(device, bundle):
