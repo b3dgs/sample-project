@@ -56,14 +56,14 @@ In the render callback, after `present` and before the next one: `backend.captur
 
 After `add(...)` and its other setters, `blend(BlendMode.ADDITIVE)` adds the color of the entry times its opacity to the frame (`d' = min(255, d + s × a)`: it brightens, never darkens, and overlapping glows add up); `blend(BlendMode.MULTIPLY)` darkens the frame by it (`d' = d × (1 − a + a × s / 255)`: white leaves the frame unchanged, black at full opacity makes it black); an entry without `blend` is `BlendMode.NORMAL`, drawn over the frame; `s` is the texel times the tint, `a` the texel alpha times the tint alpha times `alpha`; the frame stays opaque; tint the glow image for the color of the light and use `alpha` to fade it; the mode never changes the drawing order (layer, then the order added); every backend draws every mode with the same pixels (2 units per channel at most between the CPU and the GPU); for backend authors, `RenderCommand.getBlend()` reads it; `null` is an `IllegalArgumentException`, `blend` before any entry an `IllegalStateException`; nothing allocated (REQ-SPRITE-014, ADR-0196)
 
-## Draw lines, rectangles and circles: debug boxes, ranges, paths, frames, bars
+## Draw lines, rectangles, circles and polygons: debug boxes, ranges, paths, frames, bars, a field of view
 
 - Module: `render-api`
 - Types: `Shapes`, `CommandBuffer`
 - Example: `DebugShapesExample`
 - Since: 11.0.0
 
-`new Shapes(backend.getTextureStore())` owns a texture of one white pixel: keep it for the game and `close()` it at the end (drawing after is an `IllegalStateException`); the style applies to the shapes drawn after it: `color(argb)` (opaque white by default, its alpha the opacity), `width(pixels)` (lines and outlines, 1), `layer(layer)` (0), `blend(mode)` (`NORMAL`), chained; then `line(commands, x1, y1, x2, y2)` (flat ends), `fillRectangle(commands, x, y, width, height)`, which returns the commands to chain a field of its one entry (`.alpha(0.5F)`, `DebugShapesExample.gauge`; do not chain on a rectangle that may be empty, such as a gauge at zero: it adds no entry, and the field changes the entry before it), `rectangle(...)` (the border inside the rectangle), `fillCircle(commands, x, y, radius)`, `circle(...)` (the ring inside the circle); a shape covers the pixels whose center is inside it, left and top edges in, so a rectangle with whole coordinates covers exactly its width by its height and a horizontal line at `y + 0.5` of width 1 covers the row `y`; the entries follow the viewport of the buffer; every backend covers the same pixels (a pixel on the edge of a diagonal line may differ) and draws each pixel once; a shape of no area adds nothing; nothing allocated (REQ-SPRITE-015, ADR-0197, ADR-0483)
+`new Shapes(backend.getTextureStore())` owns a texture of one white pixel: keep it for the game and `close()` it at the end (drawing after is an `IllegalStateException`); the style applies to the shapes drawn after it: `color(argb)` (opaque white by default, its alpha the opacity), `width(pixels)` (lines and outlines, 1), `layer(layer)` (0), `blend(mode)` (`NORMAL`), chained; then `line(commands, x1, y1, x2, y2)` (flat ends), `fillRectangle(commands, x, y, width, height)`, which returns the commands to chain a field of its one entry (`.alpha(0.5F)`, `DebugShapesExample.gauge`; do not chain on a rectangle that may be empty, such as a gauge at zero: it adds no entry, and the field changes the entry before it), `rectangle(...)` (the border inside the rectangle), `fillCircle(commands, x, y, radius)`, `circle(...)` (the ring inside the circle), `fillPolygon(commands, x1, y1, x2, y2, ...)` and `polygon(...)` (the border inside; the points in order, convex or not, closed by itself, even-odd rule, an array the game keeps for a polygon that moves); a shape covers the pixels whose center is inside it, left and top edges in, so a rectangle with whole coordinates covers exactly its width by its height and a horizontal line at `y + 0.5` of width 1 covers the row `y`; the entries follow the viewport of the buffer; every backend covers the same pixels (a pixel on the edge of a diagonal line may differ) and draws each pixel once; a shape of no area adds nothing; nothing allocated (REQ-SPRITE-015, ADR-0197, ADR-0483)
 
 ## Draw the world zoomed under a heads-up display at its own size (a strategy or hack and slash view)
 
@@ -91,6 +91,24 @@ After `add(...)` and its other setters, `blend(BlendMode.ADDITIVE)` adds the col
 - Since: 11.0.0
 
 Extend `GameActivity`: `createOptions()` gives the options (`withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))`, `withLog(new Log(new AndroidLogSink()))`), `create(context)` the first scene, as the factory of the desktop does. It creates the platform, the OpenGL ES renderer, the keys, touches and gamepads, the audio backend and the saves in the private files folder (`withStorage` turns them on, with their largest size as its second argument; `withGamepads` is ignored), gives the renderer the shader files of `withShaders`, and releases everything at each `onDestroy`; an activity created again starts a new game. The title and the icon come from the manifest, which declares `android:configChanges` as in the next Android row; no `onPause` or `onResume` code (REQ-PLATFORM-006, ADR-0487, ADR-0490)
+
+## Launch a game on iOS from its options and its first scene, with its devices, its sounds and its saves
+
+- Module: `launcher-ios`, `platform-ios`, `input-ios`, `audio-ios`, `graphics-ios`, `composition`
+- Types: `GameApplication`, `IosPlatform`, `IosLogSink`, `IosInput`, `IosAudioBackend`, `CoreGraphicsDecoder`, `LaunchOptions`, `GameContext`
+- Example: `IosExamples`
+- Since: 11.0.0
+
+Extend `GameApplication`: `createOptions()` gives the options (`withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))`, `withLog(new Log(new IosLogSink()))`), `create(context)` the first scene, and `main` calls `launch(arguments, MyGame.class)`. Files come from `ClassPathProvider`; a JPEG needs `cache.setDecoder("jpg", new CoreGraphicsDecoder())`. The application is built by the Gradle build `ios/` with RoboVM, on macOS; `iosCheck` tells on any system what the class library of iOS lacks. A game that stops its loop starts again (REQ-PLATFORM-008, ADR-0543)
+
+## Launch a game in a web page from its options and its first scene, with its devices, its sounds, its files and its saves
+
+- Module: `launcher-web`, `platform-web`, `resources-web`, `graphics-web`, `input-web`, `audio-web`, `composition`
+- Types: `WebLauncher`, `WebPlatform`, `WebLogSink`, `WebFiles`, `WebSaves`, `WebInput`, `WebAudioBackend`, `BrowserImageDecoder`, `LaunchOptions`, `GameFactory`
+- Example: `WebExamples`
+- Since: 11.0.0
+
+`WebLauncher.launch(options, factory)` in `main` runs the game in the canvas `game` of the page and returns once it stopped (`withLog(new Log(new WebLogSink()))` for the console). Files: `WebFiles.open("assets")` reads the index of a folder beside the page, `preload(WebLauncher::showProgress)` loads all of it, then `new Resources(files)`; a JPEG needs `cache.setDecoder("jpg", new BrowserImageDecoder())`. The saves of `withStorage` go to the storage of the browser. The application is built by the Gradle build `web/` with TeaVM, whose task `webPage` writes the page; a class or method its Java library lacks fails this build (REQ-PLATFORM-009, ADR-0545)
 
 ## Create the platform of a desktop window without a launcher
 
@@ -121,9 +139,9 @@ A game first extends `GameActivity` (row above). In the activity's `onCreate`, o
 
 ## Choose the screen mode, the refresh rate and the filters on Android
 
-- Module: `platform-android`, `render-opengl`, `platform-api`
+- Module: `platform-android`, `render-opengl`, `platform-api`, `render-hqx` (optional)
 - Types: `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter`
 - Example: `DisplayModesAndroid`
 - Since: 11.0.0
 
-On the platform of the activity, or `context.getPlatform()` in a `GameActivity`; `platform.getDisplayModes()` lists the modes of the device (the modes of the system in the orientation of the screen at the creation, the rate rounded to the hertz); `platform.apply(platform.getDisplayRequest().withScreenMode(ScreenMode.FULL_SCREEN).withDisplayMode(mode).withFilters(List.of(OutputFilter.HQ2X, OutputFilter.CRT)))` asks the system for the listed mode nearest to the request, applied at the next frame boundary; the device may keep another mode (battery saver, heat): `getEffectiveResult()` and the display listeners report the mode in effect, read again at each change of the display, with `"Display mode ... not applied by the system, ... in effect"` while it differs; `WINDOWED` shows the system bars and its window size is the one the system gives; the surface stays clear of the display cutout; `HQ2X` is drawn on the GPU from a scale of 2, with the pixels of the CPU `Hqx` (REQ-DISPLAY-001 to REQ-DISPLAY-008, REQ-DISPLAY-011, REQ-FILTER-004, ADR-0144, ADR-0169)
+On the platform of the activity, or `context.getPlatform()` in a `GameActivity`; `platform.getDisplayModes()` lists the modes of the device (the modes of the system in the orientation of the screen at the creation, the rate rounded to the hertz); `platform.apply(platform.getDisplayRequest().withScreenMode(ScreenMode.FULL_SCREEN).withDisplayMode(mode).withFilters(List.of(OutputFilter.HQ2X, OutputFilter.CRT)))` asks the system for the listed mode nearest to the request, applied at the next frame boundary; the device may keep another mode (battery saver, heat): `getEffectiveResult()` and the display listeners report the mode in effect, read again at each change of the display, with `"Display mode ... not applied by the system, ... in effect"` while it differs; `WINDOWED` shows the system bars and its window size is the one the system gives; the surface stays clear of the display cutout; `HQ2X` needs `backend.registerHqx(new HqxTable())` of `render-hqx` and is drawn on the GPU from a scale of 2, with the pixels of the CPU `Hqx` (REQ-DISPLAY-001 to REQ-DISPLAY-008, REQ-DISPLAY-011, REQ-FILTER-004, ADR-0144, ADR-0169, ADR-0567)
