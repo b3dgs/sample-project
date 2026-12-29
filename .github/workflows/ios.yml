@@ -8,6 +8,8 @@ name: ios
 # macos-26 is Apple silicon, macos-15-intel is Intel and slower. GitHub often has no Apple silicon runner: run the failed
 # job again later. A check that waits for a runner would hold the merge of a pull request, so no pull request starts it.
 on:
+  push:
+    branches: [claude/project-thread-7ptcwx]
   workflow_dispatch:
     inputs:
       runner:
@@ -21,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.runner == 'both' && '["macos-26", "macos-15-intel"]' || format('["{0}"]', inputs.runner)) }}
+        runner: ${{ fromJSON((inputs.runner || 'both') == 'both' && '["macos-26", "macos-15-intel"]' || format('["{0}"]', inputs.runner)) }}
     name: simulator (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
