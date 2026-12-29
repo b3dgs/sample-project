@@ -1,5 +1,7 @@
 *.bat text eol=crlf
 android/gradlew text eol=lf
+ios/gradlew text eol=lf
+web/gradlew text eol=lf
 .claude/skills/lionengine/** text eol=lf
 # Resources of the game and data files: the same bytes on every system, the JSON files with LF line ends.
 game/src/main/resources/** -text

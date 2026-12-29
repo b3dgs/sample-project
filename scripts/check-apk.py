@@ -2,8 +2,8 @@
 
 Usage: python3 -I scripts/check-apk.py <file.apk|file.aab|file.jar|file.zip>...
 
-The development data lives beside the game data and stays out of what is shipped: the shade filters of desktop/pom.xml
-and the packaging block of android/build.gradle.kts leave it out. A package fails when one of its entries is a
+The development data lives beside the game data and stays out of what is shipped: the shade filters of desktop/pom.xml,
+the packaging block of android/build.gradle.kts and the resources of ios/build.gradle.kts leave it out. A package fails when one of its entries is a
 provenance.json or is under a folder named "playtests". Exit code 0 when every package passes, 1 when one fails,
 2 without package.
 """

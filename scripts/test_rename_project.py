@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
@@ -74,6 +75,11 @@ class RenameProjectTest(unittest.TestCase):
         self.assertFalse((self.root / "game/src/main/java/com/b3dgs").exists())
         self.assertIn('applicationId = "com.example.stellar"', (self.root / "android/build.gradle.kts").read_text())
         self.assertIn('android:label="Stellar Rush"', (self.root / "android/src/main/AndroidManifest.xml").read_text())
+        self.assertIn('"@title@", "Stellar Rush"', (self.root / "web/build.gradle.kts").read_text())
+        self.assertIn('extra["iosName"] = "StellarRush"', (self.root / "ios/build.gradle.kts").read_text())
+        plist = plistlib.loads((self.root / "ios/Info.plist").read_bytes())
+        self.assertEqual(["Stellar Rush", "StellarRush", "StellarRush", "com.example.stellar"],
+                         [plist["CFBundle" + key] for key in ("DisplayName", "Executable", "Name", "Identifier")])
         self.assertIn("<finalName>stellar-rush</finalName>", (self.root / "desktop/pom.xml").read_text())
         self.assertIn('"game.title": "Stellar Rush"',
                       (self.root / "game/src/main/resources/com/example/stellar/strings/fr.json").read_text())
