@@ -4,8 +4,8 @@ Usage: python3 scripts/check-ios.py [--save <folder>]
 
 The application is written by "./ios/gradlew -p ios iosSimulatorApp", in ios/build/ios/<architecture>/. The script
 boots the first iPhone of the newest iOS installed, starts the game, compares the screen with the first scene check
-(game/src/test/resources/first-scene-check.json, read as scripts/check-android.py does), opens another application and
-comes back to the game, which must be the same process, then compares the screen again. --save keeps the pictures and
+(game/src/test/resources/first-scene-check.json, read as scripts/check-android.py does), opens another application, whose
+screen must fail the check, comes back to the game, which must be the same process, then compares the screen again. --save keeps the pictures and
 the log of the game.
 The simulator gives the picture of a phone held upright: the frame of a game played on its side is turned back.
 Needs Pillow. Exit code: 0 when the check passed, 1 when it failed, 2 without application.
@@ -70,6 +70,14 @@ def launch(device, bundle):
     return int(simctl("launch", device, bundle).decode("utf-8").rsplit(":", 1)[1])
 
 
+def capture(device, info, check, picture):
+    """Save the screen and return its size as the player sees it, with the share of each region of the check."""
+    simctl("io", device, "screenshot", "--mask=ignored", str(picture))
+    with Image.open(picture) as image:
+        frame = upright(image.convert("RGB"), info.get("UISupportedInterfaceOrientations", ()))
+    return frame.size, SCENE.shares_of(frame, check)
+
+
 def check_screen(device, process, info, check, picture):
     """Wait until the screen passes the first scene check, the process running all along."""
     text = "none"
@@ -79,13 +87,10 @@ def check_screen(device, process, info, check, picture):
             os.kill(process, 0)
         except ProcessLookupError:
             raise RuntimeError(f"The game ended, last coverage {text}") from None
-        simctl("io", device, "screenshot", "--mask=ignored", str(picture))
-        with Image.open(picture) as image:
-            frame = upright(image.convert("RGB"), info.get("UISupportedInterfaceOrientations", ()))
-        shares = SCENE.shares_of(frame, check)
+        size, shares = capture(device, info, check, picture)
         text = ", ".join(f"{region['name']} {share:.4f}" for region, share in shares)
         if passes(shares):
-            print(f"First scene {check['name']}", frame.size, f"coverage {text}", flush=True)
+            print(f"First scene {check['name']}", size, f"coverage {text}", flush=True)
             return
     raise RuntimeError(f"First scene check {check['name']} failed: {check['description']} Coverage {text}")
 
@@ -103,7 +108,8 @@ def check_game(application, folder):
         check_screen(device, process, info, check, folder / "launch.png")
         launch(device, OTHER_APPLICATION)
         time.sleep(5)
-        simctl("io", device, "screenshot", str(folder / "other.png"))
+        if passes(capture(device, info, check, folder / "other.png")[1]):
+            raise RuntimeError("Another application passes the first scene check: the screen proves nothing")
         if launch(device, info["CFBundleIdentifier"]) != process:
             raise RuntimeError("The game did not go on after another application")
         # The change of application is animated.
@@ -121,7 +127,7 @@ def main(arguments):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--save", help="folder of the pictures and of the log")
     options = parser.parse_args(arguments)
-    application = next(iter(sorted(APPLICATIONS.glob("*-simulator/*.app"))), None)
+    application = next(iter(sorted(APPLICATIONS.glob("[ax]*-simulator/*.app"))), None)
     if application is None:
         print(f"No application in {APPLICATIONS}: ./ios/gradlew -p ios iosSimulatorApp")
         return 2
