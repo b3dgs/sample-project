@@ -1,7 +1,7 @@
 # Lock file of the Python packages of the first scene checks and of their tests: scripts/check-android.py and
 # scripts/check-web.py (build.yml), scripts/check-ios.py (ios.yml): exact versions with the hashes of their wheels,
 # installed with --require-hashes --only-binary :all:. Pillow has no dependency; the hashes are those of its wheels for
-# CPython 3.12 to 3.14 on Linux x86_64, then on macOS x86_64 and arm64, from PyPI.
+# CPython 3.12 to 3.15 on Linux x86_64, then on macOS x86_64 and arm64, from PyPI.
 pillow==13.0.0 \
     --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca \
     --hash=sha256:5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582 \
@@ -12,4 +12,6 @@ pillow==13.0.0 \
     --hash=sha256:49c12af515073e9bf511e4ef736743bf70d531a643668722279314b937742ba4 \
     --hash=sha256:fc481f742ccda20e9ed760b8f978dff50f2a4e9bc253ac167fb0a05b0783ef52 \
     --hash=sha256:f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313 \
-    --hash=sha256:d9b0a2bee3f3e03e9f29057aedb807dbf1e1d96ee1b9d0f422d9db6c8583271d
+    --hash=sha256:d9b0a2bee3f3e03e9f29057aedb807dbf1e1d96ee1b9d0f422d9db6c8583271d \
+    --hash=sha256:20722cd5375533ad754053363a80b8fb30c79d37930a6f7228030e237ce3bd5d \
+    --hash=sha256:04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782
