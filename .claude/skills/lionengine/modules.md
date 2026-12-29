@@ -49,6 +49,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Import `lion
 | `lionengine-platform-lwjgl` | Desktop platform on GLFW with an OpenGL 2.1 context through LWJGL | `lionengine-platform-api`, `lionengine-render-opengl` | compile |
 | `lionengine-render-api` | Rendering contracts | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-render-awt` | AWT renderer | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-platform-awt` | compile |
+| `lionengine-render-hqx` | Rules of the HQ2X and HQ3X output filters, ported from hqx (LGPL-2.1-or-later) | `lionengine-render-api` | compile |
 | `lionengine-render-libretro` | Loader of libretro GLSL shaders and presets as custom output filters | `lionengine-render-api`, `lionengine-resources` | compile |
 | `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
 | `lionengine-resources` | Resources | `lionengine-core` | compile |
@@ -72,3 +73,29 @@ Source modules of the engine's Gradle build (`android/<module>` of the engine re
 | `launcher-android` | `lionengine-composition`, `lionengine-render-opengl`, `lionengine-resources` |
 | `platform-android` | `lionengine-platform-api`, `lionengine-render-opengl` |
 | `resources-android` | `lionengine-resources` |
+
+## iOS modules
+
+Source modules of the Gradle build `ios/<module>` of the engine repository, not Maven artifacts (ADR-0543).
+
+| Module | Engine modules it depends on |
+|---|---|
+| `audio-ios` | `lionengine-audio-api`, `lionengine-audio-mixer` |
+| `graphics-ios` | `lionengine-graphics` |
+| `input-ios` | `lionengine-input-api` |
+| `launcher-ios` | `lionengine-composition` |
+| `platform-ios` | `lionengine-platform-api`, `lionengine-render-opengl` |
+
+## Web modules
+
+Source modules of the Gradle build `web/<module>` of the engine repository, not Maven artifacts (ADR-0545).
+
+| Module | Engine modules it depends on |
+|---|---|
+| `audio-web` | `lionengine-audio-mixer` |
+| `graphics-web` | `lionengine-graphics` |
+| `input-web` | `lionengine-input-api` |
+| `launcher-web` | `lionengine-composition` |
+| `network-web` | `lionengine-network` |
+| `platform-web` | `lionengine-platform-api`, `lionengine-render-opengl` |
+| `resources-web` | `lionengine-resources` |

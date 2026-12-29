@@ -12,14 +12,16 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `DebugLine`, `WorldDrawing`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
 - Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `WorldDrawing`, `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `CameraView`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
-- Draw lines, rectangles and circles: debug boxes, ranges, paths, frames, bars | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
+- Draw lines, rectangles, circles and polygons: debug boxes, ranges, paths, frames, bars, a field of view | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
 - Draw the world zoomed under a heads-up display at its own size (a strategy or hack and slash view) | `render-api`, `camera` | `Viewport`, `CommandBuffer`, `RenderCommand`, `RenderStage`, `Camera` | `ZoomedViewExample`
 - Launch a game in a desktop window, AWT or OpenGL, from its options and the factory of its first scene, with its devices, its sounds and its saves | `launcher-desktop`, `launcher-awt`, `launcher-lwjgl` (desktop only), `composition` | `DesktopLauncher`, `AwtLauncher`, `LwjglLauncher`, `LaunchOptions`, `GameFactory`, `GameContext`, `GameLaunch` | `MovingRectangleDesktop`, `MovingRectangleLwjgl`, `LaunchExample`
 - Launch a game on Android from its options and its first scene, with its devices, its sounds and its saves | `launcher-android`, `composition` | `GameActivity`, `LaunchOptions`, `GameContext` | `MovingRectangleAndroid`, `DesertRunAndroid`, `SoundCheckAndroid`, `TouchTargetsAndroid`
+- Launch a game on iOS from its options and its first scene, with its devices, its sounds and its saves | `launcher-ios`, `platform-ios`, `input-ios`, `audio-ios`, `graphics-ios`, `composition` | `GameApplication`, `IosPlatform`, `IosLogSink`, `IosInput`, `IosAudioBackend`, `CoreGraphicsDecoder`, `LaunchOptions`, `GameContext` | `IosExamples`
+- Launch a game in a web page from its options and its first scene, with its devices, its sounds, its files and its saves | `launcher-web`, `platform-web`, `resources-web`, `graphics-web`, `input-web`, `audio-web`, `composition` | `WebLauncher`, `WebPlatform`, `WebLogSink`, `WebFiles`, `WebSaves`, `WebInput`, `WebAudioBackend`, `BrowserImageDecoder`, `LaunchOptions`, `GameFactory` | `WebExamples`
 - Create the platform of a desktop window without a launcher | `platform-awt`, `render-awt` | `AwtPlatform`, `AwtRenderBackend`, `AwtSurface` | `DesertRunDesktop`
 - Create the platform of a desktop window drawn with OpenGL without a launcher | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `GlContext` | `InputLwjgl`, `DepthLwjgl`
 - Run the game on Android in an activity of its own, drawn with OpenGL ES 2.0 | `platform-android`, `render-opengl` | `AndroidPlatform`, `AndroidLogSink`, `GlRenderBackend`, `GlContext`, `Gl` | `DisplayModesAndroid`
-- Choose the screen mode, the refresh rate and the filters on Android | `platform-android`, `render-opengl`, `platform-api` | `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter` | `DisplayModesAndroid`
+- Choose the screen mode, the refresh rate and the filters on Android | `platform-android`, `render-opengl`, `platform-api`, `render-hqx` (optional) | `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter` | `DisplayModesAndroid`
 
 ## Runtime ([`areas/020-runtime.md`](areas/020-runtime.md))
 
@@ -63,6 +65,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Load images once and share them between scenes, with their textures | `graphics` | `ImageCache`, `Image`, `PixelBuffer` | `ImageCacheExample`
 - Cut an image into a grid of cells and group sheets by id | `graphics` | `SpriteSheet`, `SheetGrid`, `SheetGroup` | `SpriteSheetExample`
 - Pack images into a texture atlas so that sprites of several sheets draw in one batch | `graphics` | `ImageCache.pack`, `ImageAtlas`, `Image.draw` | `AtlasExample`
+- Pack the images and trimmed sprite sheets of a scene when the game is built, and load them from the atlas file | `graphics`, `editor` (desktop only, for the command) | `AtlasLoader`, `AtlasBuilder`, `BuiltAtlas`, `ImageAtlas`, `SheetLoader`, `SheetGroup` | `PackedAtlasExample`
 - Draw the frames of a packed or trimmed image: rectangles anywhere in the image with their offsets in a common frame size | `graphics` | `SheetFrame`, `SheetFrames`, `SheetGroup`, `SpriteSheet` | `FrameSheetExample`
 - Load a sprite sheet exported by Aseprite, with its tags as animations | `graphics`, `core` | `AsepriteLoader`, `SheetGroup`, `SpriteSheet`, `Animation`, `DefinitionException` | `AsepriteExample`
 - Load a sprite sheet from its definition file | `graphics`, `core` | `SheetLoader`, `SheetDefinition`, `SheetGroup`, `SpriteSheet`, `DefinitionException` | `SheetLoaderExample`
@@ -72,6 +75,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Lay out text in a box: wrapped at spaces and line breaks, aligned, paged for a dialogue box | `graphics` | `TextBox`, `VerticalAlign`, `TextAlign`, `BitmapFont` | `TextBoxExample`
 - Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleContact`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`, `ParticleGroundExample`, `ParticleWindExample`
+- Play an effect of several emitters with one call: an explosion with its flash, its sparks and its smoke | `graphics` | `ParticleEffect`, `ParticleEffectLoader`, `ParticleEffectDefinition`, `ParticleEffectPart`, `ParticleEffectTiming`, `ParticleEmitter` | `ParticleEffectExample`
 - Make a rain, debris or drops land on the tiles and the slopes of a level, and hide behind a floor to show again under it | `graphics` | `ParticleFloor`, `ParticleEmitter`, `ParticleRange` | `ParticleFloorExample`
 - Draw particles by the game's own picture: streaks of whole pixels, a cell chosen by velocity or size | `graphics`, `render-api` | `ParticlePainter`, `ParticleEmitter`, `ParticleValues`, `CommandBuffer` | `ParticleFloorExample`
 - Keep the emitters of the effects of a scene together: one by particle file, thrown by index, updated, drawn and closed at once | `graphics`, `resources`, `render-api` | `ParticleBank`, `ParticleEmitter` | `ParticleBankExample`
@@ -109,6 +113,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Read player input | `input-api` | `Action`, `ActionSet`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `StickMenuExample`
 - Play with buttons drawn on a touch screen | `input-api` | `TouchAreas`, `InputState`, `Player` | `ScreenPadExample`
+- Steer with an on-screen stick, fixed or under the finger | `input-api` | `TouchAreas`, `TouchStick`, `InputState` | `TouchControlsExample`
+- Read the gestures of one finger or of the mouse: tap, double tap, long press, drag, swipe | `input-api` | `TouchGesture`, `SwipeDirection`, `PointerFilter`, `TouchAreas` | `TouchControlsExample`
 - Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `InputDevice`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
 - Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
@@ -119,7 +125,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read the text a player types (a name field, a chat line) | `input-api`, `input-awt`, `input-glfw`, `input-android` | `InputState`, `TypedText`, `DeviceEvents` | `NameEntryExample`
 - Find the members of a bindings definition file | `input-api`, `core` | `Bindings`, `Schema` | `InputExample`
 - Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll) | `input-api`, `input-awt`, `input-glfw`, `platform-lwjgl` (hook) | `PointerButton`, `Key`, `DeviceEvents`, `BindingsBuilder`, `InputState`, `LwjglInputListener` | `ZoomedViewExample`
-- Read a pinch of two fingers on a touch screen (zoom, rotate a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
+- Read a pinch of two fingers on a touch screen (zoom, rotate, move a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
+- Record a run into a file and play it again: a ghost, an attract mode, a match to watch, a bug to reproduce, a test | `input-api`, `core` | `ReplayInfo`, `ReplayRecorder`, `Replay`, `ReplayPlayback`, `StateHash` | `ReplayExample`
 
 ## Ecs and traits ([`areas/070-ecs-and-traits.md`](areas/070-ecs-and-traits.md))
 
@@ -179,6 +186,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a dialog over a page of the same menu | `ui` | `Page`, `UiScreen`, `UiTheme` | `ConfirmDialogExample`, `PauseDialog`
 - Give a button what it does, without a choice by the id of the widget in the listener | `ui` | `Button`, `ImageButton`, `ButtonAction`, `UiListener` | `PauseDialog`, `CommandPanelExample`
 - Draw a tooltip of the game in the look of its menus: colored lines over the color or the image of the theme | `ui` | `TooltipBox`, `TooltipLines`, `UiTheme`, `Shapes` | `TooltipBoxExample`
+- Draw the buttons and the sticks of a touch screen | `ui` | `TouchControls`, `UiTheme` | `TouchControlsExample`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 
@@ -245,6 +253,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Follow an object with a camera, smoothly or rigidly, and snap on a teleport | `camera`, `composition` | `Camera`, `CameraFollow`, `FollowLookup`, `WorldFollowLookup` | `CameraFollowExample`
 - Build a level scene (a world, its views, a tile map with its collision, a scrolling background, music) and wire the game loop for it | `composition`, `runtime`, `ecs`, `traits`, `tilemap`, `graphics`, `audio-api` | `GameWiring`, `LoopHook`, `WorldScene`, `WorldSceneBuilder` | `PlatformGameExample`, `LevelSceneExample` (a level of the engine format)
 - Animate the zoom of a camera, on its center or towards a point | `camera` | `Camera`, `CameraZoom`, `Easing` | `CameraZoomExample`
+- Turn the view of a camera: a car seen from above that always points up, a tilt, a spin | `camera`, `composition`, `render-api` | `Camera`, `CameraRotation`, `CameraView`, `Views`, `CommandBuffer`, `TileMap`, `ParallaxLayer` | `TurnedViewExample`
 - Keep several points in view with a camera, zooming out when they go apart and back in when they come close (two fighters, several players on one screen, a boss) | `camera` | `Camera`, `CameraFraming` | `CameraFramingExample`
 - Shake a camera, and pick without the shake | `camera` | `Camera`, `CameraShake`, `CameraView` | `CameraShakeExample`
 - Keep a camera in bounds, with a dead zone and a follow offset | `camera` | `Camera`, `CameraBounds`, `CameraFollow` | `CameraBoundsExample`
@@ -269,7 +278,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Turn the vertical synchronization on or off from a settings menu | `platform-api` (desktop: `platform-lwjgl`; tests: `test-support`) | `Platform`, `VerticalSync`, `DisplayRequest`, `EffectiveResult` | `VerticalSyncExample`
 - Open the window at a chosen size and resize it | `platform-api` (desktop: `platform-awt`, `platform-lwjgl`; tests: `test-support`) | `DisplayRequest`, `WindowSize`, `EffectiveResult`, `DisplayListener`, `DisplayState` | `WindowSizeExample`
 - Switch the logical frame size between two scenes (a high resolution menu, a low resolution play) | `platform-api` (desktop: `platform-awt`, `platform-lwjgl`; `platform-android`; tests: `test-support`), `render-api` | `LogicalSize`, `Platform`, `CommandBuffer`, `DisplayState` | `LogicalSizeExample`
-- Request output filters and learn which ones were applied | `platform-api`, `render-api` (desktop: `platform-awt`; tests: `test-support`) | `DisplayRequest`, `OutputFilter`, `FilterKind`, `RenderBackend`, `EffectiveResult`, `DisplayListener`, `Hqx` | `OutputFilterExample`
+- Request output filters and learn which ones were applied | `platform-api`, `render-api`, `render-hqx` (optional, `HQ2X` and `HQ3X`) (desktop: `platform-awt`; tests: `test-support`) | `DisplayRequest`, `OutputFilter`, `FilterKind`, `RenderBackend`, `EffectiveResult`, `DisplayListener`, `Hqx`, `HqxRules`, `HqxTable` | `OutputFilterExample`
 - Add a custom output filter | `render-api` (desktop: `render-awt`; tests: `test-support`) | `CustomFilter`, `CpuFilter`, `OutputFilter`, `FilterKind`, `RenderBackend` | `ScanlinesExample`
 - Light a scene with an ambient color and point lights after a layer | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `RenderBackend` | `LightsExample`
 - Give a drawn entry relief under the lights with a normal map, and a light its height | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `TextureStore` | `LightsExample`
@@ -307,6 +316,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - List the players of a session, give them properties (team, ready), rename, kick | `network` | `PlayerList`, `PlayerInfo`, `PlayerListener`, `PropertyValidator`, `NetworkServer`, `NetworkClient` | `LobbyExample`
 - Chat, send game messages | `network` | `MessageType`, `MessageCodec`, `MessageListener`, `Delivery`, `ChatMessage`, `ChatListener`, `ChatFilter`, `ServerConfig`, `ClientConfig`, `NetworkServer`, `NetworkClient` | `ChatExample`
 - Find servers on the local network, read the information of a known server before joining | `network`, `platform-api` (capability) | `Discovery`, `ServerInfo`, `UdpTransport`, `NetworkServer`, `MulticastLock` | `DiscoveryExample`
+- Ask a web server over HTTP: a table of scores, a message of the day, a level | `network` | `HttpClient`, `HttpRequest`, `HttpResponse`, `HttpMethod` | `LeaderboardExample`
+- Keep a WebSocket connection with a server: a chat, a lobby, live scores | `network`, `network-web` (in a page) | `WebSockets`, `WebSocket`, `WebSocketConfig`, `WebSocketListener`, `WebSocketState`, `SocketWebSockets`, `BrowserWebSockets` | `WebSocketChatExample`
 
 ## Platform and render extensions ([`areas/190-platform-and-render-extensions.md`](areas/190-platform-and-render-extensions.md))
 
@@ -314,6 +325,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Hide the system cursor over the desktop window and draw the game's own | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `SystemCursor`, `Platform`, `Shapes` | `CursorExample`
 - Capture the mouse to the desktop window and steer by its relative motion | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `PointerCapture`, `Platform`, `PresentationGeometry` | `PointerCaptureExample`
 - Know whether the player can type: a hardware keyboard attached (Android) | `platform-api` (capability), `platform-android` | `HardwareKeyboard`, `Platform` | `NameEntryExample`
+- Let the player type a text with the input method of the system and the on-screen keyboard | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `TextEntry`, `Platform` | `NameEntryExample`
 - Keep a touch control clear of the system gestures (Android) | `platform-api` (capability), `platform-android` | `SafeArea`, `Platform`, `PresentationGeometry` | `SafeAreaExample`
 - Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames | `platform-api` | `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
 - Write a render backend: read the entries of a frame in drawing order | `render-api` | `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind` | `RenderCommandExample`
@@ -333,6 +345,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
 - Run a dedicated server and move many units with orders | `multiplayer`, `network`, `runtime` | `ServerWorld`, `StandardCodecs`, `MessageType`, `Delivery`, `Scene` | `OrdersExample`
+- Judge a shot by what the shooter saw (lag compensation) | `multiplayer` | `PlayerViewReader`, `ServerWorld` | `ShootingExample`
+- Play a match in lockstep, every machine running the same world from the inputs of all (many units, a fighting game) | `multiplayer`, `network` | `LockstepConfig`, `LockstepServer`, `LockstepClient`, `LockstepMatch` | `LockstepExample`
 
 ## Edit ([`areas/205-edit.md`](areas/205-edit.md))
 
