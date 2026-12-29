@@ -41,14 +41,14 @@ Android are the steps of the CI runners, the others were measured with another b
 |---|---|---|
 | One test class of `game`, offline | `mvn -B -q -o -pl game verify -Dtest='<Class>*' -Dsurefire.failIfNoSpecifiedTests=false` | 15 s |
 | The game tests and the launcher | `mvn -B -q -pl desktop -am verify` | most of everything |
-| Everything: checkstyle, tests, the JARs | `mvn -B -q verify` | 30 s to 1 minute |
+| Checkstyle, tests, the JARs | `mvn -B -q verify` | 30 s to 1 minute |
 | The JARs without tests, to run the game or the editor | `mvn -B -q -DskipTests package` | 15 s |
 | The screen test alone (a real window on a virtual display) | `xvfb-run -a mvn -B -q -o -pl desktop -am verify -DscreenTest=true -Dtest='DesktopTest' -Dsurefire.failIfNoSpecifiedTests=false` | 20 s |
 | The screen test as the CI runs it | `xvfb-run -a mvn -B -q -DscreenTest=true verify` | as everything |
 | Data files and assets (needs the editor JAR) | `python3 -I scripts/check-assets.py` | seconds |
 | Android: compile, lint | `./android/gradlew -q -p android -PengineDir="$PWD/.engine" assembleDebug lintDebug` | 40 s, more at the first run |
 | Web: the page, then run in Chrome | `./web/gradlew -q -p web -PengineDir="$PWD/.engine" webPage` then `python3 scripts/check-web.py` | 1 minute |
-| iOS: compile, check against the class library of RoboVM | `./ios/gradlew -q -p ios -PengineDir="$PWD/.engine" iosCheck` | 1 minute |
+| iOS: compile, check the JDK classes used | `./ios/gradlew -q -p ios -PengineDir="$PWD/.engine" iosCheck` | 1 minute |
 
 - With `-q` a successful run prints nothing. Send the output to a file of the scratchpad and read the failing lines
   only: `grep -E "ERROR|FAIL|Tests run:.*(Failures: [1-9]|Errors: [1-9])"`; checkstyle in

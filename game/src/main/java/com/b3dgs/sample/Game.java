@@ -76,7 +76,7 @@ public final class Game
      * changing its video mode, the update rate {@link #RATE}, the engine defaults otherwise, and the resources of the
      * game, which it reads from there.
      * 
-     * @param resources The resources of the game, {@link #createResources()} but in a web page, which has no class path.
+     * @param resources The resources of the game, {@link #createResources()} but in a web page (no class path).
      * @return The options, the same on every platform.
      */
     public static LaunchOptions createOptions(Resources resources)
