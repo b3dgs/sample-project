@@ -32,7 +32,7 @@ SPEC.loader.exec_module(SCENE)
 APPLICATIONS = ROOT / "ios" / "build" / "ios"
 OTHER_APPLICATION = "com.apple.Preferences"
 # A simulator starts slowly on a hosted Mac, and the first launch of an application is the longest.
-TRIES = 60
+TRIES = 12
 # The home indicator, which iOS draws over the frame: 0.3 % of the screen at most.
 INDICATOR = 0.003
 

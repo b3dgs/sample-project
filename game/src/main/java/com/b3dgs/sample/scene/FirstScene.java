@@ -19,6 +19,7 @@ package com.b3dgs.sample.scene;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
@@ -33,6 +34,10 @@ public final class FirstScene implements Scene
     private long steps;
     /** Simulated time since the start, in seconds. */
     private double time;
+    /** Trial. */
+    private final GameContext context;
+    /** Trial. */
+    private Shapes shapes;
 
     /**
      * Create the scene in its initial state.
@@ -43,6 +48,7 @@ public final class FirstScene implements Scene
     {
         super();
         platform = context.getPlatform();
+        this.context = context;
     }
 
     /**
@@ -52,6 +58,7 @@ public final class FirstScene implements Scene
     public void enter()
     {
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
+        shapes = new Shapes(context.getRenderer().getTextureStore());
     }
 
     /**
@@ -76,7 +83,8 @@ public final class FirstScene implements Scene
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        // The initial scene is a black screen.
+        shapes.color(0xFFFF0000);
+        shapes.fillRectangle(context.getWiring().getCommands(), 0, 0, platform.getSurfaceWidth() / 2, platform.getSurfaceHeight() / 2);
     }
 
     /**
