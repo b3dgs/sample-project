@@ -116,7 +116,7 @@ the game and fails on a class or a method the class library of RoboVM lacks. The
 
 ```sh
 ./ios/gradlew -p ios iosCheck                  # any system
-./ios/gradlew -p ios iosSimulatorApp           # a Mac: ios/build/ios/<architecture>/Sample.app
+./ios/gradlew -p ios iosSimulatorApp           # a Mac: ios/build/ios/<architecture>/<Name>.app
 python3 scripts/check-ios.py                   # a Mac, with Pillow: the first scene in an iPhone simulator
 ./ios/gradlew -p ios iosDeviceApp -Pios.identity="<signing identity>"
 ```

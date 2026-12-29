@@ -1,1 +1,19 @@
-{"format": "game.first-scene-check", "version": 2, "name": "black-screen", "description": "The first frame covers the display with opaque black.", "regions": [{"name": "tl", "x": 0.01, "y": 0.01, "width": 0.48, "height": 0.48, "color": "#FF0000", "tolerance": 2, "coverage": 1.0, "most": 1.0}, {"name": "tr", "x": 0.51, "y": 0.01, "width": 0.48, "height": 0.48, "color": "#000000", "tolerance": 2, "coverage": 1.0, "most": 1.0}, {"name": "bl", "x": 0.01, "y": 0.51, "width": 0.48, "height": 0.48, "color": "#000000", "tolerance": 2, "coverage": 1.0, "most": 1.0}, {"name": "br", "x": 0.51, "y": 0.51, "width": 0.48, "height": 0.48, "color": "#000000", "tolerance": 2, "coverage": 1.0, "most": 1.0}]}
+{
+  "format": "game.first-scene-check",
+  "version": 2,
+  "name": "black-screen",
+  "description": "The first frame covers the display with opaque black.",
+  "regions": [
+    {
+      "name": "display",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1.0,
+      "height": 1.0,
+      "color": "#000000",
+      "tolerance": 0,
+      "coverage": 1.0,
+      "most": 1.0
+    }
+  ]
+}

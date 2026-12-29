@@ -32,7 +32,7 @@ SPEC.loader.exec_module(SCENE)
 APPLICATIONS = ROOT / "ios" / "build" / "ios"
 OTHER_APPLICATION = "com.apple.Preferences"
 # A simulator starts slowly on a hosted Mac, and the first launch of an application is the longest.
-TRIES = 12
+TRIES = 60
 # The share of the screen that the camera housing of the phone and the home indicator cover, wherever they are.
 COVERED = 0.015
 
