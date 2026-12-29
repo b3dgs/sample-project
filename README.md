@@ -3,27 +3,29 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/sample-project/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/sample-project/actions/workflows/build.yml?query=branch%3Amain)
 [![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fsample-project%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/sample-project/releases)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange?logo=openjdk&logoColor=white)](#quick-start)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-blue)](#layout)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS%20%7C%20Web-blue)](#layout)
 [![License](https://img.shields.io/github/license/b3dgs/sample-project)](LICENSE)
 
 [![Quality gate](https://img.shields.io/sonar/quality_gate/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=tests)
 
-One Java 21 game, two launchers. The initial scene is a **black screen**
+One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is a **black screen**
 at the current display resolution. Desktop opens a borderless window on
 the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
 (the log says why) or with the argument `--awt`. Use the system close shortcut to quit. Android uses
 OpenGL ES 2 in the activity window, hides system bars and handles
-pause and resume. The launchers of LionEngine do this on both: they create
+pause and resume. iOS does the same in its window, and a web page draws with
+WebGL in the browser. The launchers of LionEngine do this on each: they create
 the window, the renderer, the input devices, the sound output and the saves.
 
 ## Quick start
 
 Install a JDK 21 or 25 and Maven 3.9. Run commands from this repository.
-Both builds use LionEngine 11.0.0-SNAPSHOT from the local Maven repository,
-and take the versions of its modules from `lionengine-bom`, imported once in
-[pom.xml](pom.xml) and in [android/build.gradle.kts](android/build.gradle.kts):
+Every build uses LionEngine 11.0.0-SNAPSHOT from the local Maven repository,
+and takes the versions of its modules from `lionengine-bom`, imported once in
+[pom.xml](pom.xml) and in the `build.gradle.kts` of [android](android/build.gradle.kts),
+[ios](ios/build.gradle.kts) and [web](web/build.gradle.kts):
 a new engine module is named without a version.
 The script installs the whole engine from the revision pinned in
 [engine.env](scripts/engine.env): it clones or updates the checkout in the
@@ -60,12 +62,14 @@ Central's snapshot repository and the install step becomes optional.
 | [game](game) | `sample-game`: shared game logic and its headless tests, in several packages ([docs/game.md](docs/game.md#packages)) |
 | [desktop](desktop) | `sample-desktop`: OpenGL launcher with AWT as its fallback, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
+| [ios](ios) | Gradle application: iOS launcher, compiled ahead of time with the sources of `game` by [RoboVM](https://github.com/MobiVM/robovm) |
+| [web](web) | Gradle application: the game in a web page, WebAssembly with a JavaScript build for older browsers, compiled with the sources of `game` by [TeaVM](https://teavm.org) |
 | [editor](editor) | `sample-editor`: editor launcher of the game data (window, `validate`, `serve`, `playtest`...), never shipped |
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
 
 Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
 rules and license header: in the Maven `validate` phase for `game`, `desktop` and
-`editor`, and before the Gradle build for `android`. A violation fails the build.
+`editor`, and before the Gradle build for `android`, `ios` and `web`. A violation fails the build.
 
 [.mcp.json](.mcp.json) starts the editor agent server (`serve`), which needs the editor jar built first.
 
@@ -105,6 +109,39 @@ adb shell am start -n com.b3dgs.sample/.android.GameActivity
 Use android/gradlew.bat on Windows. Set `-PengineDir=/absolute/path/to/lionengine`
 to change the checkout.
 
+## iOS
+
+The build needs the checkout made by `scripts/install-engine.sh`, as Android does. On any system, `iosCheck` compiles
+the game and fails on a class or a method the class library of RoboVM lacks. The application itself needs macOS with Xcode:
+
+```sh
+./ios/gradlew -p ios iosCheck                  # any system
+./ios/gradlew -p ios iosSimulatorApp           # a Mac: ios/build/ios/<architecture>/<Name>.app
+python3 scripts/check-ios.py                   # a Mac, with Pillow: the first scene in an iPhone simulator
+./ios/gradlew -p ios iosDeviceApp -Pios.identity="<signing identity>"
+```
+
+Without a Mac, start the workflow [ios.yml](.github/workflows/ios.yml) by hand: it builds the application on a Mac of
+GitHub, runs that check and keeps the pictures and the application of the simulator. An iPhone or an iPad takes
+only a signed application, which needs an Apple developer account: signing and the App Store package are not set up here,
+and the game is not tried on a device. [Info.plist](ios/Info.plist) holds the name, the bundle identifier, the version and
+the orientations, landscape only. The application has no icon yet.
+
+## Web
+
+The page needs the same checkout, and no other tool than the JDK.
+
+```sh
+./web/gradlew -p web webPage
+python3 -m http.server 8080 -d web/build/web   # then open http://localhost:8080
+python3 scripts/check-web.py                   # with Pillow: the first scene in Chrome, in both builds
+```
+
+The folder `web/build/web` is the whole game: any static server gives it, a file opened from the disk does not work.
+The browser keeps the saves, for its address. The sound starts at the first key or press, and the full screen is the one
+of the browser. `?build=js` or `?build=wasm` chooses the build. The page is checked in Chrome only: Safari, Firefox and a
+phone are not tried.
+
 ## Desktop packages
 
 [package-desktop.py](scripts/package-desktop.py) makes, for the system and the architecture of the machine that
@@ -136,20 +173,22 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
   `python3 scripts/check-android.py` after assembling. It installs the APK
   and checks the focused display on launch and after returning from Home.
+- `python3 scripts/check-web.py` and `python3 scripts/check-ios.py` do it in a browser ([Web](#web)) and in an iPhone
+  simulator ([iOS](#ios)).
 - [GitHub Actions](.github/workflows/build.yml) runs one of two builds, or none. The engine is
   installed once per run and cached by its revision. A pull request that changes only
   documents ([no-build-paths.txt](.github/no-build-paths.txt): what no build step reads)
   starts **no build**: [docs-check.yml](.github/workflows/docs-check.yml) checks it, as it
   checks every pull request. The **short** build, for every other pull request and for
   main after a merge, runs on Linux with JDK 21: compilation, checkstyle,
-  headless tests, data checks and the Android compilation. Both builds send the
+  headless tests, data checks, the Android and iOS compilations and the web page run in Chrome. Both builds send the
   [SonarCloud analysis](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
   from Linux with JDK 21 when the secret `SONAR_TOKEN` is available (not for
   pull requests from forks): a failed quality gate fails the build. The **long** build
   adds JDK 25 on Linux, Windows with JDK 21, the screen test, Android lint and the
   emulator check, and packages the Windows and Linux applications with their own
   minimal Java 25 runtime and their installers ([Desktop packages](#desktop-packages)) and the Android APK
-  and bundle (the debug APK is for testing only), in the jobs that built them;
+  and bundle (the debug APK is for testing only) and the web page, in the jobs that built them;
   [check-apk.py](scripts/check-apk.py) refuses a package that holds a file that is
   not shipped. Once the game has generators of its assets with tests
   (`scripts/test_generate_*.py`, with Pillow), the job `generators` runs them in the
@@ -168,12 +207,12 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 1. Run `python3 -I scripts/rename-project.py <name> <package> "<Title>" [--repository OWNER/REPO]`
    (for example `stellar-rush com.example.stellar "Stellar Rush"`). It renames the Maven
    coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
-   ID and root project, manifest label, strings title, workflows, badges and the SonarCloud
+   ID and root projects, manifest label, iOS bundle identifier and names, title of the web page, strings title, workflows, badges and the SonarCloud
    organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
    repository). Add the icons by hand, the template has none: `desktop/src/main/package/icon.png`
    (Linux), `icon.ico` (Windows) and `icon.icns` (macOS) for the desktop application, each with its provenance entry,
    and Android resources named by `android:icon` of the manifest, which names the icon of the
-   engine until then.
+   engine until then. The iOS application and the web page have none until the game gives its own.
    Change by hand too the vendor of the desktop packages, `--vendor` in
    [build.yml](.github/workflows/build.yml), and, when the game is not of the same author, the
    copyright of the license headers and the contact of `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`
@@ -183,8 +222,10 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    and draw; [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate, the
    options of the launch and the first scene ([docs/game.md](docs/game.md#launch)). Keep what only
    one platform needs in
-   [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java) and
-   [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java).
+   [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java),
+   [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java),
+   [GameApplication](ios/src/main/java/com/b3dgs/sample/ios/GameApplication.java) and
+   [Web](web/src/main/java/com/b3dgs/sample/web/Web.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the six shared skills.
    Keep the lionengine skill as copied: it is the engine's own description.
    Replace the first scene check game/src/test/resources/first-scene-check.json (see docs/game.md).
@@ -193,7 +234,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
 
 ## Optional workflows
 
-The macOS capture, with the macOS package and disk image, and the desktop startup benchmark are manual diagnostics.
+The macOS capture, with the macOS package and disk image, the iOS simulator check and the desktop startup benchmark are manual diagnostics.
 The benchmark measures time until the first scene covers the screen, with OpenGL
 and with AWT, sampled at 100 ms intervals. The documentation site and agent decision packet workflows
 produce review artifacts without publishing a site or posting to an issue.

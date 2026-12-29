@@ -1,0 +1,52 @@
+name: ios
+# By hand: the application of ios/ built with RoboVM on a Mac of GitHub, then the game started in an iPhone simulator, at
+# launch and after a return, its screen compared with the first scene check (scripts/check-ios.py). The pictures, the log
+# and the application of the simulator are kept. The application of a device is compiled and linked too, without
+# signature: a phone refuses it as it is.
+# The build workflow compiles the sources and checks them against the class library of RoboVM (iosCheck) on Linux: what is
+# proved here only is the compilation ahead of time, the link and the game that runs.
+# macos-26 is Apple silicon, macos-15-intel is Intel and slower. GitHub often has no Apple silicon runner: run the failed
+# job again later. A check that waits for a runner would hold the merge of a pull request, so no pull request starts it.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label (macos-26 is Apple silicon, macos-15-intel is Intel) or both
+        required: true
+        default: macos-26
+permissions:
+  contents: read
+jobs:
+  simulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.runner == 'both' && '["macos-26", "macos-15-intel"]' || format('["{0}"]', inputs.runner)) }}
+    name: simulator (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          distribution: liberica
+      - run: ./ios/gradlew --no-daemon -p ios -PengineDir="$PWD/.engine" iosSimulatorApp iosDeviceApp
+      - name: Start the game in the simulator
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/python" -m pip install --only-binary :all: --require-hashes -r .github/check-android-requirements.txt
+          "$RUNNER_TEMP/python/bin/python" scripts/check-ios.py --save simulator
+      # Archived here: an artifact keeps neither the rights of an executable nor the links.
+      - name: Archive the application of the simulator
+        run: tar -czf Sample-iOS-Simulator.tar.gz -C "$(dirname ios/build/ios/[ax]*-simulator/Sample.app)" Sample.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: Sample-iOS-${{ matrix.runner }}
+          path: |
+            Sample-iOS-Simulator.tar.gz
+            simulator
+          if-no-files-found: error
+          retention-days: 7

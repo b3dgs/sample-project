@@ -50,7 +50,8 @@ public final class Game
     private static final int HEIGHT = 180;
 
     /**
-     * Create the resources of the game, read from the class path under {@link #RESOURCES} on every platform.
+     * Create the resources of the game, read from the class path under {@link #RESOURCES} on every platform
+     * but a web page.
      * 
      * @return The resources.
      */
@@ -60,15 +61,26 @@ public final class Game
     }
 
     /**
+     * Create the options of the launch over the resources of the class path.
+     * 
+     * @return The options, the same on every platform.
+     * @see #createOptions(Resources)
+     */
+    public static LaunchOptions createOptions()
+    {
+        return createOptions(createResources());
+    }
+
+    /**
      * Create the options of the launch: the title in the language of the system, a window covering the display without
      * changing its video mode, the update rate {@link #RATE}, the engine defaults otherwise, and the resources of the
      * game, which it reads from there.
      * 
+     * @param resources The resources of the game, {@link #createResources()} but in a web page (no class path).
      * @return The options, the same on every platform.
      */
-    public static LaunchOptions createOptions()
+    public static LaunchOptions createOptions(Resources resources)
     {
-        final Resources resources = createResources();
         final StringTable strings = Strings.load(resources, Locale.getDefault().getLanguage());
         return LaunchOptions.of(strings.get(Strings.TITLE), WIDTH, HEIGHT)
                             .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
