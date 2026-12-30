@@ -31,10 +31,16 @@ final class CommandBuffer
   CommandBuffer normalMap(int texture)
   CommandBuffer raster(int indexMap, int linePalette)
   CommandBuffer lines(LineTable table, int width, WrapMode wrap)
+  CommandBuffer mesh(Mesh mesh, WrapMode wrap)
+  CommandBuffer material(Material material)
   void effect(int layer, OutputFilter filter)
   void lighting(int layer, int ambient)
   CommandBuffer light(float x, float y, float radius, int color, float intensity)
   CommandBuffer lightHeight(float height)
+  CommandBuffer lightSize(float size)
+  CommandBuffer lightShadows(boolean enabled)
+  void occluder(Occluder shape, float x, float y)
+  void occluder(Occluder shape, float x, float y, float rotation)
   void lineScroll(int layer, LineTable table)
   int getStageCount()
   void readStage(int rank, RenderStage target)
@@ -45,6 +51,8 @@ final class CommandBuffer
 interface CpuFilter
   void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
   default void setParameter(String name, float value)
+interface CpuShader
+  int shade(ShaderInput input)
 interface CustomFilter
   OutputFilter getFilter()
   default ResourceKey getFragmentShader()
@@ -52,6 +60,20 @@ interface CustomFilter
   default List<FilterParameter> getParameters()
   default List<FilterPass> getPasses()
   default CpuFilter getCpuFilter()
+interface CustomShader
+  default ResourceKey getFragmentShader()
+  default CpuShader getCpuShader()
+  default List<FilterParameter> getParameters()
+final class EntryTriangles
+  EntryTriangles()
+  void read(RenderCommand command, int textureWidth, int textureHeight)
+  int getTriangleCount()
+  int getVertex(int triangle, int corner)
+  float getX(int vertex)
+  float getY(int vertex)
+  float getU(int vertex)
+  float getV(int vertex)
+  int getColor(int vertex)
 enum FilterKind
   SCALING, POST
 record FilterParameter(String name, float defaultValue, float minimum, float maximum)
@@ -101,6 +123,22 @@ final class Hqx implements CpuFilter
   void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
 interface HqxRules
   int getRule(int scale, int pattern, int edges, int pixel)
+final class LightShadows
+  static final int MAX_POINTS
+  static final double MIN_SIZE
+  static final double MAX_DEPTH
+  LightShadows()
+  void begin(RenderStage lighting, int light, int leftEdge, int topEdge, int rightEdge, int bottomEdge)
+  boolean next()
+  int getPointCount()
+  double getPointX(int point)
+  double getPointY(int point)
+  double getStartX()
+  double getStartY()
+  double getEndX()
+  double getEndY()
+  double getSize()
+  double getHidden(double x, double y)
 final class LineTable
   static final int ONE
   LineTable(int lines)
@@ -114,6 +152,44 @@ final class LitEntries
   void read(CommandBuffer commands)
   boolean isEmpty()
   boolean contains(RenderCommand entry)
+final class Material
+  static final int NO_DETAIL
+  Material(CustomShader shader)
+  CustomShader getShader()
+  void setValue(String name, float value)
+  float getValue(String name)
+  void setDetail(int texture)
+  int getDetail()
+final class Mesh
+  static final int CORNERS
+  static Mesh grid(int columns, int rows, int width, int height)
+  Mesh(int vertices, int triangles)
+  void clear()
+  int addVertex(double x, double y, double u, double v)
+  void addTriangle(int first, int second, int third)
+  void setPosition(int vertex, double x, double y)
+  void setPicture(int vertex, double u, double v)
+  void setColor(int vertex, int argb)
+  int getVertexCount()
+  float getX(int vertex)
+  float getY(int vertex)
+  float getU(int vertex)
+  float getV(int vertex)
+  int getColor(int vertex)
+  int getTriangleCount()
+  int getVertex(int triangle, int corner)
+final class Occluder
+  static Occluder rectangle(double x, double y, double width, double height)
+  Occluder()
+  void clear()
+  void addOutline(double... points)
+  void addLine(double startX, double startY, double endX, double endY)
+  void addFace(double startX, double startY, double endX, double endY)
+  int getEdgeCount()
+  float getStartX(int edge)
+  float getStartY(int edge)
+  float getEndX(int edge)
+  float getEndY(int edge)
 record OutputFilter(String id, FilterKind kind)
   static final OutputFilter NONE
   static final OutputFilter BILINEAR
@@ -145,6 +221,11 @@ interface RenderBackend
   List<FilterParameter> getParameters(OutputFilter filter)
   void setParameter(OutputFilter filter, String name, float value)
   float getParameter(OutputFilter filter, String name)
+  default void registerShader(CustomShader shader)
+  default boolean prepareShader(CustomShader shader)
+  default void draw(int target, CommandBuffer commands)
+  default void drawOver(int target, CommandBuffer commands)
+  default boolean isDrawn(int target)
   void present(CommandBuffer commands)
   default void capture(FrameSource source, int[] target)
   default int getDrawCalls()
@@ -172,6 +253,12 @@ final class RenderCommand
   LineTable getLineTable()
   int getLineWidth()
   WrapMode getLineWrap()
+  Mesh getMesh()
+  WrapMode getMeshWrap()
+  int getMaterial()
+  CustomShader getShader()
+  int getDetail()
+  float getValue(int index)
   int getViewportX()
   int getViewportY()
   int getViewportWidth()
@@ -199,6 +286,13 @@ final class RenderStage
   int getLightColor(int light)
   float getLightIntensity(int light)
   float getLightHeight(int light)
+  float getLightSize(int light)
+  boolean isLightShadowed(int light)
+  int getOccluderCount()
+  Occluder getOccluder(int occluder)
+  float getOccluderX(int occluder)
+  float getOccluderY(int occluder)
+  float getOccluderRotation(int occluder)
   int getViewportX()
   int getViewportY()
   int getViewportWidth()
@@ -213,6 +307,20 @@ final class RenderStage
   double getPlacedLightY(int light)
 enum ScalingPolicy
   FIT, INTEGER, STRETCH
+interface ShaderInput
+  float getX()
+  float getY()
+  int getWidth()
+  int getHeight()
+  int getColor()
+  int getTexel(float x, float y)
+  int getDetail(float u, float v)
+  float getValue(int index)
+final class ShaderRegistry
+  ShaderRegistry()
+  void check(CustomShader shader)
+  void add(CustomShader shader)
+  boolean contains(CustomShader shader)
 final class Shapes implements AutoCloseable
   static final int WHITE
   Shapes(TextureStore textures)
@@ -235,8 +343,12 @@ final class Shapes implements AutoCloseable
   void close()
 enum StageKind
   EFFECT, LIGHTING, LINE_SCROLL
+final class TargetCommands
+  TargetCommands()
+  void check(CommandBuffer commands, int width, int height)
 interface TextureStore
   int create(int width, int height, int[] argb)
+  default int createTarget(int width, int height)
   default int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
   default int createLinePalette(int colors, int lines, int[] rgb)
   default void update(int linePalette)
