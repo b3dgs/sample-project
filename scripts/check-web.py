@@ -47,6 +47,14 @@ PROBE = """<script>
     window.addEventListener('unhandledrejection', function(event) { errors.push(message(event.reason)); });
     var error = console.error;
     console.error = function() { errors.push(message(arguments[0])); error.apply(console, arguments); };
+    // Refuses to extend the memory of WebAssembly, as the browser of a phone may.
+    if (window.WebAssembly) {
+        var Memory = WebAssembly.Memory;
+        WebAssembly.Memory = function(limits) {
+            return new Memory(Object.assign({}, limits, {maximum: limits.initial}));
+        };
+        WebAssembly.Memory.prototype = Memory.prototype;
+    }
     var get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function(type, options) {
         var kept = type.indexOf('webgl') === 0 ? Object.assign({}, options, {preserveDrawingBuffer: true}) : options;
